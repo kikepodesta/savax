@@ -1,0 +1,45 @@
+# Entornos virtuales y variables de entorno
+.env
+.env.*
+*.env
+!.env.example
+venv/
+.venv/
+env/
+ENV/
+
+# Bytecode y caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Django (incluye carpetas por defecto de estáticos y media)
+*.log
+db.sqlite3
+db.sqlite3-journal
+local_settings.py
+staticfiles/
+media/
+
+# Docker y volúmenes locales
+.docker/
+docker-compose.override.yml
+postgres_data/
+pgdata/
+data/
+
+# Pruebas y cobertura
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editores e IDEs
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
