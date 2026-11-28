@@ -113,7 +113,10 @@ class BookingService:
         start_at = req.start_at
 
         if req.worker_id:
-            candidate_ids = [req.worker_id]
+            try:
+                candidate_ids = [req.worker_id if isinstance(req.worker_id, UUID) else UUID(str(req.worker_id))]
+            except ValueError as exc:
+                raise InvalidBookingRequestError("Profesional no válido.") from exc
         else:
             candidate_ids = list(
                 Worker.objects.filter(company_id=company.id, is_active=True)

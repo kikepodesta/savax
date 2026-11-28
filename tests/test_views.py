@@ -140,3 +140,29 @@ def test_stripe_webhook_rejects_bad_signature(client, settings):
     settings.STRIPE_WEBHOOK_SECRET = "whsec_test"
     r = client.post("/api/webhooks/stripe", b"{}", content_type="application/json", HTTP_STRIPE_SIGNATURE="t=1,v1=bad")
     assert r.status_code == 400
+
+
+def test_public_booking_with_explicit_worker_query_param(client, company, worker, free_service, target_day):
+    start = at(target_day, 10).isoformat().replace("+", "%2B")
+    url = reverse("public:book", args=[company.slug, free_service.id]) + f"?start={start}&worker={worker.id}"
+    r = client.post(
+        url,
+        {
+            "client_name": "Lucía",
+            "client_phone": "611111111",
+            "modality": "IN_PERSON",
+            "gdpr_consent": "on",
+        },
+    )
+    assert r.status_code == 302
+    assert Appointment.objects.get().worker_id == worker.id
+    r = client.post(
+        url.replace(str(worker.id), "not-a-uuid"),
+        {
+            "client_name": "Ana",
+            "client_phone": "622222222",
+            "modality": "IN_PERSON",
+            "gdpr_consent": "on",
+        },
+    )
+    assert r.status_code == 200 and Appointment.objects.count() == 1
