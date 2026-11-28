@@ -2,7 +2,8 @@ import os
 
 os.environ.setdefault("DJANGO_DEBUG", "1")
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-secret")
-os.environ.setdefault("FIELD_ENCRYPTION_KEY", "dGVzdC1vbmx5LWtleS0wMDAwMDAwMDAwMDAwMDAwMDA=")
+if not os.environ.get("FIELD_ENCRYPTION_KEY"):
+    os.environ["FIELD_ENCRYPTION_KEY"] = "dGVzdC1vbmx5LWtleS0wMDAwMDAwMDAwMDAwMDAwMDA="
 os.environ.setdefault("CELERY_TASK_ALWAYS_EAGER", "1")
 os.environ.setdefault("STRIPE_SECRET_KEY", "")
 
