@@ -1,0 +1,12 @@
+{% extends "public/_base.html" %}{% load savax %}
+{% block body %}
+<h1>Reserva tu cita</h1>
+{% for s in services %}
+<div class="card">
+<h3 style="margin-top:0">{{ s.name }}</h3>
+{% if s.description %}<p>{{ s.description|linebreaksbr }}</p>{% endif %}
+<p class="muted">{{ s.duration_mins }} min · {{ s.price_amount|money:s.currency }}{% if s.payment_policy == "DEPOSIT" %} · depósito {{ s.deposit_amount|money:s.currency }}{% elif s.payment_policy == "FULL_PREPAY" %} · pago por adelantado{% elif s.payment_policy == "AUTH_CAPTURE" %} · garantía con tarjeta{% endif %}</p>
+<a class="btn" href="{% url 'public:slots' company.slug s.id %}">Ver horarios</a>
+</div>
+{% empty %}<p class="muted">Este negocio aún no tiene servicios disponibles.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "public/_base.html" %}{% load savax %}
+{% block body %}
+<div class="card">
+<h2 style="margin-top:0">Tu cita <span class="badge {{ appt.status }}">{{ appt.get_status_display }}</span></h2>
+<p><strong>{{ appt.service.name }}</strong>{% if appt.worker %} con {{ appt.worker.name }}{% endif %}</p>
+<p>{{ appt.start_at|date:"l j F Y" }} · {{ appt.start_at|time:"H:i" }}–{{ appt.end_at|time:"H:i" }} · {{ appt.get_modality_display }}</p>
+<p class="muted">Precio: {{ appt.price_snapshot|money:appt.service.currency }}{% if appt.package %} · canjeado con bono{% endif %}</p>
+{% if hold_alive %}
+<div class="notice">
+{% if waitlist_entry %}¡Se ha liberado un hueco de tu lista de espera! {% endif %}
+Hueco reservado para ti hasta las <strong>{{ appt.hold_expires_at|time:"H:i" }}</strong>.
+</div>
+{% if needs_payment %}<a class="btn" href="{% url 'public:pay' appt.cancellation_token %}">Completar pago</a>
+{% else %}<form method="post" action="{% url 'public:confirm_hold' appt.cancellation_token %}" class="inline">{% csrf_token %}<button>Confirmar reserva</button></form>{% endif %}
+{% elif appt.status == "CANCELLED_COMPANY" and appt.cancellation_reason == "HOLD_EXPIRED" %}
+<div class="notice">La reserva provisional caducó. <a href="{% url 'public:slots' company.slug appt.service.id %}">Elige otro horario</a>.</div>
+{% endif %}
+{% for t in transactions %}<p class="muted">Pago: {{ t.gross_amount|money:t.currency }} · <span class="badge {{ t.payment_status }}">{{ t.get_payment_status_display }}</span></p>{% endfor %}
+{% if can_cancel or can_reschedule %}
+<hr>
+<p class="muted">Puedes cambiar o cancelar sin coste hasta {{ appt.service.cancel_window_hrs }} h antes de la cita.{% if not within_window %} El plazo ya ha pasado: cancelar ahora puede implicar perder el pago.{% endif %}</p>
+<div class="row">
+{% if can_reschedule %}<a class="btn secondary" href="{% url 'public:reschedule' appt.cancellation_token %}">Cambiar hora</a>{% endif %}
+{% if can_cancel %}<a class="btn danger" href="{% url 'public:cancel' appt.cancellation_token %}">Cancelar cita</a>{% endif %}
+</div>
+{% endif %}
+</div>
+<p class="muted">Guarda este enlace para gestionar tu cita.</p>
+{% endblock %}

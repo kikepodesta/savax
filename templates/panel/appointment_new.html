@@ -1,0 +1,5 @@
+{% extends "panel/_base.html" %}
+{% block content %}
+<div class="card narrow"><h2 style="margin-top:0">Nueva cita manual</h2>
+<form method="post">{% csrf_token %}{% include "_form.html" %}<button>Crear</button></form></div>
+{% endblock %}

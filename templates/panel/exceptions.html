@@ -1,0 +1,10 @@
+{% extends "panel/_base.html" %}
+{% block content %}
+<h2>Excepciones (festivos, vacaciones, horarios especiales)</h2>
+<div class="card"><table><tr><th>Fecha</th><th>Tipo</th><th>Profesional</th><th></th></tr>
+{% for e in items %}<tr><td>{{ e.date|date:"D j M Y" }}</td><td>{% if e.is_blocked %}Bloqueado{% else %}{{ e.custom_start|time:"H:i" }}–{{ e.custom_end|time:"H:i" }}{% endif %}</td><td>{{ e.worker.name|default:"Todo el negocio" }}</td>
+<td><form method="post" action="{% url 'panel:exception_delete' e.id %}">{% csrf_token %}<button class="small danger">Quitar</button></form></td></tr>
+{% empty %}<tr><td colspan="4" class="muted">Sin excepciones próximas.</td></tr>{% endfor %}
+</table></div>
+<div class="card narrow"><h3 style="margin-top:0">Añadir excepción</h3><form method="post">{% csrf_token %}{% include "_form.html" %}<button>Añadir</button></form></div>
+{% endblock %}

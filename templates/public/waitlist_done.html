@@ -1,0 +1,5 @@
+{% extends "public/_base.html" %}
+{% block body %}
+<div class="card"><h2 style="margin-top:0">¡Estás en la lista!</h2><p>Te avisaremos por WhatsApp/SMS o email si se libera un hueco para {{ service.name }}.</p>
+<a href="{% url 'public:company' company.slug %}">Volver</a></div>
+{% endblock %}

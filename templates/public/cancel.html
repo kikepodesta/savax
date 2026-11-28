@@ -1,0 +1,10 @@
+{% extends "public/_base.html" %}
+{% block body %}
+<div class="card">
+<h2 style="margin-top:0">Cancelar cita</h2>
+<p>{{ appt.service.name }} · {{ appt.start_at|date:"l j F" }} {{ appt.start_at|time:"H:i" }}</p>
+{% if within_window %}<p>Estás dentro del plazo: se reembolsará cualquier pago o se liberará la garantía.</p>
+{% else %}<div class="notice">Faltan menos de {{ appt.service.cancel_window_hrs }} h. Según la política de cancelación aceptada, el importe pagado o garantizado no se reembolsa.</div>{% endif %}
+<form method="post">{% csrf_token %}<button class="danger">Confirmar cancelación</button> <a href="{% url 'public:manage' appt.cancellation_token %}">Volver</a></form>
+</div>
+{% endblock %}

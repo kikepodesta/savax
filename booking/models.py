@@ -1,0 +1,226 @@
+import secrets
+import uuid
+
+from django.db import models
+
+from core.models import Client, Company, Modality, Package, PaymentPolicy, PaymentProvider, Service, Tool, Worker
+
+
+def generate_cancellation_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+class AppointmentStatus(models.TextChoices):
+    HOLD = "HOLD", "Reserva temporal"
+    PENDING_PAYMENT = "PENDING_PAYMENT", "Pago pendiente"
+    CONFIRMED = "CONFIRMED", "Confirmada"
+    IN_PROGRESS = "IN_PROGRESS", "En curso"
+    COMPLETED = "COMPLETED", "Completada"
+    CANCELLED_CLIENT = "CANCELLED_CLIENT", "Cancelada por cliente"
+    CANCELLED_COMPANY = "CANCELLED_COMPANY", "Cancelada por negocio"
+    NO_SHOW = "NO_SHOW", "No-show"
+
+
+class BookingChannel(models.TextChoices):
+    WEB_WIDGET = "WEB_WIDGET", "Web widget"
+    WHATSAPP_AI = "WHATSAPP_AI", "WhatsApp AI"
+    VOICE_AI = "VOICE_AI", "Voice AI"
+    APP_MANUAL = "APP_MANUAL", "Manual"
+
+
+class CancellationReason(models.TextChoices):
+    HOLD_EXPIRED = "HOLD_EXPIRED", "HOLD expirado"
+    WAITLIST_HOLD_EXPIRED = "WAITLIST_HOLD_EXPIRED", "Ventana de waitlist expirada"
+    CLIENT_REQUEST = "CLIENT_REQUEST", "Solicitud del cliente"
+    COMPANY_REQUEST = "COMPANY_REQUEST", "Solicitud del negocio"
+    LATE_PAYMENT_REFUNDED = "LATE_PAYMENT_REFUNDED", "Pago tardío reembolsado"
+
+
+class TimeRange(models.TextChoices):
+    MORNING = "MORNING", "Mañana (< 14:00)"
+    AFTERNOON = "AFTERNOON", "Tarde (>= 14:00)"
+    ANY = "ANY", "Cualquiera"
+
+
+class WaitlistStatus(models.TextChoices):
+    WAITING = "WAITING", "En espera"
+    NOTIFIED = "NOTIFIED", "Notificado"
+    BOOKED = "BOOKED", "Reservado"
+    EXPIRED = "EXPIRED", "Expirado"
+
+
+class PaymentMethod(models.TextChoices):
+    CARD = "CARD", "Tarjeta"
+    APPLE_GOOGLE_PAY = "APPLE_GOOGLE_PAY", "Apple/Google Pay"
+    BIZUM = "BIZUM", "Bizum"
+    TAP_TO_PAY = "TAP_TO_PAY", "Tap to Pay"
+    PACKAGE_CREDIT = "PACKAGE_CREDIT", "Bono"
+    CASH = "CASH", "Efectivo"
+
+
+class PaymentStatus(models.TextChoices):
+    UNPAID = "UNPAID", "Sin pagar"
+    AUTHORIZED = "AUTHORIZED", "Autorizado"
+    CAPTURED = "CAPTURED", "Cobrado"
+    PARTIAL_DEPOSIT = "PARTIAL_DEPOSIT", "Depósito"
+    REFUNDED = "REFUNDED", "Reembolsado"
+    DISPUTED = "DISPUTED", "Disputado"
+
+
+class InteractionChannel(models.TextChoices):
+    VOICE_AI = "VOICE_AI", "Voice AI"
+    WHATSAPP = "WHATSAPP", "WhatsApp"
+    SMS = "SMS", "SMS"
+    EMAIL = "EMAIL", "Email"
+
+
+class InteractionDirection(models.TextChoices):
+    INBOUND = "INBOUND", "Inbound"
+    OUTBOUND = "OUTBOUND", "Outbound"
+
+
+class InteractionStatus(models.TextChoices):
+    COMPLETED = "COMPLETED", "Completed"
+    TRANSFERRED_HUMAN = "TRANSFERRED_HUMAN", "Transferred to human"
+    FAILED = "FAILED", "Failed"
+
+
+BLOCKING_STATUSES = (
+    AppointmentStatus.CONFIRMED,
+    AppointmentStatus.PENDING_PAYMENT,
+    AppointmentStatus.IN_PROGRESS,
+)
+
+
+class Appointment(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="appointments")
+    worker = models.ForeignKey(Worker, on_delete=models.SET_NULL, null=True, blank=True, related_name="appointments")
+    tool = models.ForeignKey(Tool, on_delete=models.SET_NULL, null=True, blank=True, related_name="appointments")
+    client = models.ForeignKey(Client, on_delete=models.PROTECT, related_name="appointments")
+    service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="appointments")
+    package = models.ForeignKey(Package, on_delete=models.SET_NULL, null=True, blank=True, related_name="appointments")
+    start_at = models.DateTimeField()
+    end_at = models.DateTimeField()
+    buffer_after_mins = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=20, choices=AppointmentStatus.choices)
+    hold_expires_at = models.DateTimeField(null=True, blank=True)
+    booking_channel = models.CharField(max_length=20, choices=BookingChannel.choices)
+    modality = models.CharField(max_length=20, choices=Modality.choices, default=Modality.IN_PERSON)
+    external_cal_id = models.CharField(max_length=255, null=True, blank=True)
+    cancellation_token = models.CharField(max_length=64, unique=True, default=generate_cancellation_token)
+    client_notes = models.TextField(blank=True)
+    private_notes = models.TextField(blank=True)
+    price_snapshot = models.PositiveIntegerField(default=0, help_text="Cents, Service.price_amount at booking time")
+    payment_policy = models.CharField(
+        max_length=20,
+        choices=PaymentPolicy.choices,
+        default=PaymentPolicy.FREE,
+        help_text="Effective policy at booking time",
+    )
+    cancellation_reason = models.CharField(max_length=30, choices=CancellationReason.choices, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "appointment"
+        ordering = ["start_at"]
+        indexes = [
+            models.Index(fields=["company", "start_at"], name="appt_company_start_idx"),
+            models.Index(fields=["worker", "start_at"], name="appt_worker_start_idx"),
+            models.Index(fields=["status", "hold_expires_at"], name="appt_status_hold_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(start_at__lt=models.F("end_at")), name="appt_start_before_end"),
+        ]
+
+    def __str__(self):
+        return f"{self.service} @ {self.start_at:%Y-%m-%d %H:%M} ({self.status})"
+
+    @property
+    def is_cancelled(self) -> bool:
+        return self.status in (AppointmentStatus.CANCELLED_CLIENT, AppointmentStatus.CANCELLED_COMPANY)
+
+
+class WaitlistEntry(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="waitlist_entries")
+    service = models.ForeignKey(Service, on_delete=models.CASCADE, related_name="waitlist_entries")
+    worker = models.ForeignKey(
+        Worker, on_delete=models.SET_NULL, null=True, blank=True, related_name="waitlist_entries"
+    )
+    client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name="waitlist_entries")
+    desired_date = models.DateField()
+    time_range = models.CharField(max_length=10, choices=TimeRange.choices, default=TimeRange.ANY)
+    status = models.CharField(max_length=10, choices=WaitlistStatus.choices, default=WaitlistStatus.WAITING)
+    notified_at = models.DateTimeField(null=True, blank=True)
+    hold_appointment = models.ForeignKey(
+        Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name="waitlist_entries"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "waitlist_entry"
+        ordering = ["created_at"]
+        indexes = [models.Index(fields=["company", "service", "desired_date", "status"], name="waitlist_match_idx")]
+
+
+class Transaction(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="transactions")
+    appointment = models.ForeignKey(
+        Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name="transactions"
+    )
+    package = models.ForeignKey(Package, on_delete=models.SET_NULL, null=True, blank=True, related_name="transactions")
+    payment_provider = models.ForeignKey(
+        PaymentProvider, on_delete=models.PROTECT, null=True, blank=True, related_name="transactions"
+    )
+    payment_provider_intent_id = models.CharField(max_length=255, null=True, blank=True, unique=True)
+    payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices, default=PaymentMethod.CARD)
+    payment_status = models.CharField(max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.UNPAID)
+    gross_amount = models.PositiveIntegerField(default=0, help_text="Cents")
+    platform_fee = models.PositiveIntegerField(default=0, help_text="Cents")
+    net_company_amount = models.PositiveIntegerField(default=0, help_text="Cents")
+    currency = models.CharField(max_length=3, default="EUR")
+    waiver_accepted_at = models.DateTimeField(null=True, blank=True)
+    waiver_ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "transaction"
+        ordering = ["-created_at"]
+
+
+class InteractionLog(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="interaction_logs")
+    client = models.ForeignKey(
+        Client, on_delete=models.SET_NULL, null=True, blank=True, related_name="interaction_logs"
+    )
+    appointment = models.ForeignKey(
+        Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name="interaction_logs"
+    )
+    channel = models.CharField(max_length=20, choices=InteractionChannel.choices)
+    direction = models.CharField(max_length=10, choices=InteractionDirection.choices)
+    external_sid = models.CharField(max_length=128, null=True, blank=True)
+    duration_seconds = models.PositiveIntegerField(default=0)
+    transcript_summary = models.TextField(blank=True)
+    recording_url = models.CharField(max_length=500, null=True, blank=True)
+    status = models.CharField(max_length=20, choices=InteractionStatus.choices, default=InteractionStatus.COMPLETED)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "interaction_log"
+        ordering = ["-created_at"]
+
+
+class WebhookEvent(models.Model):
+    """Ledger of processed provider webhook events (idempotency)."""
+
+    event_id = models.CharField(max_length=255, primary_key=True)
+    event_type = models.CharField(max_length=100)
+    processed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "webhook_event"

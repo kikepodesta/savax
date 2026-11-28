@@ -1,0 +1,33 @@
+{% extends "public/_base.html" %}{% load savax %}
+{% block head %}{% if checkout and not checkout.simulated %}<script src="https://js.stripe.com/v3/"></script>{% endif %}{% endblock %}
+{% block body %}
+<div class="card">
+<h2 style="margin-top:0">Pago seguro</h2>
+<p>{{ appt.service.name }} · {{ appt.start_at|date:"l j F" }} {{ appt.start_at|time:"H:i" }}</p>
+<p><strong>{% if appt.payment_policy == "AUTH_CAPTURE" %}Garantía (retención, no cargo): {% elif appt.payment_policy == "DEPOSIT" %}Depósito: {% else %}Total: {% endif %}{{ amount|money:appt.service.currency }}</strong></p>
+<p class="muted">Hueco reservado hasta las {{ appt.hold_expires_at|time:"H:i" }}.</p>
+{% if not checkout %}
+<form method="post">{% csrf_token %}
+{% include "_form.html" %}
+<button type="submit">Continuar al pago</button>
+</form>
+{% elif checkout.simulated %}
+<div class="notice">Modo desarrollo: Stripe no está configurado. Simula el pago para probar el flujo.</div>
+<form method="post" action="{% url 'public:pay_simulate' appt.cancellation_token %}">{% csrf_token %}<button>Simular pago correcto</button></form>
+{% else %}
+<form id="payment-form"><div id="payment-element"></div><p id="payment-error" class="errorlist"></p><button id="submit">Pagar</button></form>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if checkout and not checkout.simulated %}
+<script>
+const stripe = Stripe("{{ stripe_publishable_key }}");
+const elements = stripe.elements({clientSecret: "{{ checkout.client_secret }}"});
+elements.create("payment").mount("#payment-element");
+document.getElementById("payment-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const {error} = await stripe.confirmPayment({elements, confirmParams: {return_url: "{{ return_url }}"}});
+  if (error) document.getElementById("payment-error").textContent = error.message;
+});
+</script>
+{% endif %}{% endblock %}

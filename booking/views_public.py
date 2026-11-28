@@ -1,0 +1,246 @@
+from datetime import datetime, timedelta
+
+from django.conf import settings
+from django.contrib import messages
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from booking.forms import BookingForm, CheckoutForm, WaitlistForm
+from booking.models import Appointment, AppointmentStatus, BookingChannel, WaitlistEntry, WaitlistStatus
+from booking.services import AvailabilityEngine, BookingRequest, BookingService, PaymentService, WaitlistService
+from booking.services.exceptions import BookingError
+from booking.services.payments import get_active_provider
+from booking.services.vertical_rules import SPIRITUAL_DISCLAIMER, amount_due, requires_disclaimer
+from booking.utils import client_ip, date_strip, local_today, parse_date
+from core.models import Company, PaymentPolicy, Service, Worker
+
+
+def home(request):
+    return render(request, "public/home.html")
+
+
+def _company(slug):
+    return get_object_or_404(Company, slug=slug)
+
+
+def _appointment(token):
+    return get_object_or_404(
+        Appointment.objects.select_related("company", "service", "client", "worker"), cancellation_token=token
+    )
+
+
+def company_home(request, slug):
+    company = _company(slug)
+    services = Service.objects.filter(company_id=company.id, is_active=True)
+    return render(request, "public/company.html", {"company": company, "services": services})
+
+
+def service_slots(request, slug, service_id):
+    company = _company(slug)
+    service = get_object_or_404(Service, company_id=company.id, id=service_id, is_active=True)
+    today = local_today(company.timezone)
+    target = max(parse_date(request.GET.get("date"), today), today)
+    workers = Worker.objects.filter(company_id=company.id, is_active=True)
+    worker = workers.filter(id=request.GET.get("worker")).first() if request.GET.get("worker") else None
+    slots = AvailabilityEngine(company).get_slots(service, target, worker=worker)
+    return render(
+        request,
+        "public/slots.html",
+        {
+            "company": company,
+            "service": service,
+            "target": target,
+            "days": date_strip(today),
+            "slots": slots,
+            "workers": workers,
+            "worker": worker,
+            "prev_day": target - timedelta(days=1) if target > today else None,
+            "next_day": target + timedelta(days=1),
+        },
+    )
+
+
+def book(request, slug, service_id):
+    company = _company(slug)
+    service = get_object_or_404(Service, company_id=company.id, id=service_id, is_active=True)
+    try:
+        start_at = datetime.fromisoformat(request.GET.get("start", ""))
+    except ValueError as exc:
+        raise Http404 from exc
+    if timezone.is_naive(start_at):
+        raise Http404
+    worker_id = request.GET.get("worker") or None
+    form = BookingForm(request.POST or None, service=service)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            result = BookingService().create(
+                BookingRequest(
+                    company=company,
+                    service=service,
+                    start_at=start_at,
+                    worker_id=worker_id,
+                    client_name=data["client_name"],
+                    client_phone=data["client_phone"],
+                    client_email=data["client_email"] or None,
+                    modality=data["modality"],
+                    client_notes=data["client_notes"],
+                    gdpr_consent=data["gdpr_consent"],
+                    booking_channel=BookingChannel.WEB_WIDGET,
+                )
+            )
+        except BookingError as exc:
+            form.add_error(None, str(exc))
+        else:
+            appt = result.appointment
+            if result.payment_required:
+                return redirect("public:pay", token=appt.cancellation_token)
+            messages.success(request, "¡Reserva confirmada!")
+            return redirect("public:manage", token=appt.cancellation_token)
+    return render(
+        request,
+        "public/book.html",
+        {"company": company, "service": service, "start_at": start_at, "form": form, "worker_id": worker_id},
+    )
+
+
+def waitlist(request, slug):
+    company = _company(slug)
+    service = get_object_or_404(Service, company_id=company.id, id=request.GET.get("service"), is_active=True)
+    initial = {"desired_date": parse_date(request.GET.get("date"), local_today(company.timezone))}
+    form = WaitlistForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        try:
+            WaitlistService().join(
+                company,
+                service,
+                d["client_name"],
+                d["client_phone"],
+                d["desired_date"],
+                d["time_range"],
+                d["client_email"] or None,
+            )
+        except BookingError as exc:
+            form.add_error(None, str(exc))
+        else:
+            return render(request, "public/waitlist_done.html", {"company": company, "service": service})
+    return render(request, "public/waitlist.html", {"company": company, "service": service, "form": form})
+
+
+def manage(request, token):
+    appt = _appointment(token)
+    svc = BookingService()
+    active = appt.status in (AppointmentStatus.CONFIRMED, AppointmentStatus.HOLD)
+    hold_alive = appt.status == AppointmentStatus.HOLD and appt.hold_expires_at > timezone.now()
+    waitlist_entry = WaitlistEntry.objects.filter(hold_appointment=appt, status=WaitlistStatus.NOTIFIED).first()
+    return render(
+        request,
+        "public/manage.html",
+        {
+            "appt": appt,
+            "company": appt.company,
+            "hold_alive": hold_alive,
+            "waitlist_entry": waitlist_entry,
+            "can_cancel": active and appt.start_at > timezone.now(),
+            "within_window": svc.is_within_cancel_window(appt),
+            "can_reschedule": appt.status == AppointmentStatus.CONFIRMED and svc.is_within_cancel_window(appt),
+            "needs_payment": hold_alive and appt.payment_policy != PaymentPolicy.FREE,
+            "transactions": appt.transactions.all(),
+        },
+    )
+
+
+def cancel(request, token):
+    appt = _appointment(token)
+    within = BookingService().is_within_cancel_window(appt)
+    if request.method == "POST":
+        try:
+            BookingService().cancel(appt, by_client=True)
+        except BookingError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, "Tu cita ha sido cancelada.")
+        return redirect("public:manage", token=token)
+    return render(request, "public/cancel.html", {"appt": appt, "company": appt.company, "within_window": within})
+
+
+def reschedule(request, token):
+    appt = _appointment(token)
+    company = appt.company
+    if request.method == "POST":
+        try:
+            new_start = datetime.fromisoformat(request.POST.get("start", ""))
+            BookingService().reschedule(appt, new_start, by_client=True)
+        except (ValueError, BookingError) as exc:
+            messages.error(request, str(exc) or "Horario no válido")
+            return redirect("public:reschedule", token=token)
+        messages.success(request, "Tu cita se ha cambiado correctamente.")
+        return redirect("public:manage", token=token)
+    today = local_today(company.timezone)
+    target = max(parse_date(request.GET.get("date"), today), today)
+    slots = AvailabilityEngine(company).get_slots(appt.service, target, worker=appt.worker, policy=appt.payment_policy)
+    return render(
+        request,
+        "public/reschedule.html",
+        {"appt": appt, "company": company, "target": target, "days": date_strip(today), "slots": slots},
+    )
+
+
+@require_POST
+def confirm_hold(request, token):
+    appt = _appointment(token)
+    try:
+        BookingService().confirm_free_hold(appt)
+    except BookingError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "¡Reserva confirmada!")
+    return redirect("public:manage", token=token)
+
+
+def pay(request, token):
+    appt = _appointment(token)
+    company = appt.company
+    if appt.status != AppointmentStatus.HOLD or appt.hold_expires_at <= timezone.now():
+        return redirect("public:manage", token=token)
+    disclaimer = requires_disclaimer(company)
+    form = CheckoutForm(request.POST or None, require_disclaimer=disclaimer, disclaimer_text=SPIRITUAL_DISCLAIMER)
+    checkout = None
+    if request.method == "POST" and form.is_valid():
+        try:
+            checkout = PaymentService().create_checkout(
+                appt,
+                waiver_accepted=form.cleaned_data["waiver"],
+                ip_address=client_ip(request),
+                disclaimer_accepted=form.cleaned_data.get("disclaimer", False),
+            )
+        except BookingError as exc:
+            form.add_error(None, str(exc))
+    return render(
+        request,
+        "public/pay.html",
+        {
+            "appt": appt,
+            "company": company,
+            "form": form,
+            "checkout": checkout,
+            "amount": amount_due(appt.payment_policy, appt.price_snapshot, appt.service.deposit_amount),
+            "disclaimer": disclaimer,
+            "disclaimer_text": SPIRITUAL_DISCLAIMER,
+            "stripe_publishable_key": settings.STRIPE_PUBLISHABLE_KEY,
+            "payments_enabled": get_active_provider(company) is not None,
+            "return_url": request.build_absolute_uri(f"/b/{token}/?paid=1"),
+        },
+    )
+
+
+@require_POST
+def pay_simulate(request, token):
+    if not settings.STRIPE_DEV_SIMULATION:
+        raise Http404
+    appt = _appointment(token)
+    PaymentService().simulate_success(appt)
+    return redirect("public:manage", token=token)
