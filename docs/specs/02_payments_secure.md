@@ -3,7 +3,8 @@
 ## 1. Architecture & Multi-Provider Design
 All payment operations MUST pass through `booking/services/payment_service.py`.
 * Credentials and API keys are stored encrypted at rest in `PaymentProvider.credentials` (Fernet-encrypted JSON).
-* All monetary amounts are stored and calculated as `INTEGER` in cents (`gross_amount`, `platform_fee`, `net_company_amount`).
+* All monetary amounts are stored and calculated as `INTEGER` in cents (`gross_amount`, `platform_fee`, `net_company_amount`). Every `Transaction` stores its ISO-4217 `currency` (VARCHAR(3), default `EUR`, copied from `Service.currency`), and every `Appointment` stores `price_snapshot` (cents) at booking time.
+* Charges use Stripe **destination charges**: the PaymentIntent is created on the platform account with `transfer_data.destination = stripe_account_id` and `application_fee_amount = platform_fee`. `platform_fee` = `gross_amount * platform_fee_bps / 10000` (`Plan.data.platform_fee_bps`, fallback `PLATFORM_FEE_BPS` env).
 * Default provider is `STRIPE_CONNECT` (Stripe Express accounts). Modular `OTHER` provider type is reserved for high-risk acquirers (e.g., dedicated processing for `SPIRITUAL` vertical if required).
 
 ---
@@ -25,15 +26,19 @@ Every `Service` defines its default checkout behavior:
   1. Creates a Stripe PaymentIntent with `capture_method="manual"` (funds are authorized/held, not yet captured).
   2. `Transaction.payment_status` is set to `AUTHORIZED` and `Appointment.status` to `CONFIRMED`.
   3. Upon service completion (or automated post-session trigger), `PaymentService` captures the funds (`CAPTURED`) and transfers `net_company_amount` to the connected account while retaining `platform_fee`.
-  4. If cancelled within `Service.cancel_window_hrs`, the authorization is released (`REFUNDED` / cancelled intent) with zero charge to the client.
+  4. If cancelled within `Service.cancel_window_hrs`, the authorization is released (`REFUNDED` / cancelled intent) with zero charge to the client. If cancelled outside the window, or marked `NO_SHOW`, the authorization is captured as the penalty.
+  5. **Authorization horizon:** card authorizations expire after ~7 days. `AUTH_CAPTURE` bookings are therefore limited to start at most `AUTH_CAPTURE_MAX_ADVANCE_DAYS` (default `5`) days ahead (enforced by `AvailabilityEngine`, `BookingService.create` and `reschedule`). Automatic re-authorization (saved card + off-session re-auth) is a possible later extension; the MVP enforces the limit.
+  6. **Auto-capture safety net:** a Celery Beat job captures `AUTHORIZED` transactions whose appointment ended more than `AUTO_CAPTURE_AFTER_HOURS` (default `12`) ago and marks the appointment `COMPLETED`, so authorizations are never lost by expiry.
+  7. The authorization is confirmed by the `payment_intent.amount_capturable_updated` webhook (manual-capture intents never emit `succeeded` until captured).
 
 ---
 
 ## 4. Anti-Chargeback Defense & Vertical Risk Isolation
 * **Mandatory Legal Waiver:** Before confirming any paid checkout (Web Widget or Payment Link), the client must explicitly accept the cancellation policy and right-of-withdrawal waiver.
   * Store exact UTC timestamp in `Transaction.waiver_accepted_at` and client IP in `Transaction.waiver_ip_address` as compelling evidence for bank disputes.
-* **`SPIRITUAL` Vertical Rules:**
-  * Require upfront payment (`FULL_PREPAY`, `DEPOSIT`, or irrevocable methods like `BIZUM`).
+* **`SPIRITUAL` Vertical Rules** (isolated in `booking/services/vertical_rules.py`):
+  * Require upfront payment (`FULL_PREPAY`, `DEPOSIT`, or irrevocable methods like `BIZUM`). `FREE` and `AUTH_CAPTURE` are coerced to an upfront policy at booking time, and the panel only offers `DEPOSIT` / `FULL_PREPAY` for these companies.
+  * The disclaimer must be explicitly accepted (checkbox) in addition to the waiver; checkout is rejected otherwise.
   * Display mandatory disclaimer at checkout: *"Entertainment and personal development purposes only; no guaranteed outcomes."*
   * Keep payment risk configuration and acquirer routing isolated from low-risk verticals (`WELLNESS`, `BEAUTY`, `PROFESSIONAL`).
 
@@ -51,5 +56,10 @@ Every `Service` defines its default checkout behavior:
 All Stripe webhooks (`payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`, `charge.dispute.created`, `account.updated`) MUST:
 1. Verify the Stripe signature header (`STRIPE_WEBHOOK_SECRET`).
 2. Be strictly idempotent (check current `Transaction.payment_status` before mutating state).
-3. On `payment_intent.succeeded` for a `HOLD` appointment: transition `Appointment.status` to `CONFIRMED`, increment `Client.total_spent`, and enqueue Celery confirmation & calendar sync tasks.
+3. Record every processed Stripe `event.id` in `WebhookEvent` (unique) so replays are dropped before any state check.
+4. On `payment_intent.succeeded` (or `amount_capturable_updated` for `AUTH_CAPTURE`) for a `HOLD` appointment: transition `Appointment.status` to `CONFIRMED`, set `Transaction.payment_status` (`PARTIAL_DEPOSIT` for `DEPOSIT`, `CAPTURED` for `FULL_PREPAY`, `AUTHORIZED` for `AUTH_CAPTURE`), increment `Client.total_spent` by the captured amount, and enqueue Celery confirmation & calendar sync tasks.
+5. **Late payment after HOLD expiry** (Spec 01 §7): if the appointment is already `CANCELLED_COMPANY` because its HOLD expired, lock the `Worker`/`Tool` rows and re-check the slot:
+   * Still free -> re-confirm the appointment (`CONFIRMED`) and record the payment as in step 4.
+   * Re-occupied -> automatic full refund (`Refund.create`) or authorization release (`PaymentIntent.cancel`) for `AUTH_CAPTURE`; `Transaction.payment_status = REFUNDED`; `Appointment.cancellation_reason = LATE_PAYMENT_REFUNDED`; notify the client with a waitlist offer for that date.
+6. `payment_intent.payment_failed` leaves the appointment in `HOLD` (the client may retry until it expires). `charge.refunded` -> `REFUNDED`; `charge.dispute.created` -> `DISPUTED`. Each transition is skipped if the transaction is already in the target state.
 
