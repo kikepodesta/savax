@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% load tz %}
+{% block title %}{{ company.business_name }} · Reservas{% endblock %}
+{% block header %}<a class="brand" href="{% url 'public:company' company.slug %}">{{ company.business_name }}</a><span class="muted" style="color:#d1fae5">Reservas online · SAVAX</span>{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}{% timezone company.timezone %}{% block body %}{% endblock %}{% endtimezone %}{% endblock %}

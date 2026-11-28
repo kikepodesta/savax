@@ -100,7 +100,7 @@ The flow is idempotent: replays of the same event are no-ops once the `Transacti
 ---
 
 ## 8. Data Model Additions (beyond AGENTS.md §4 baseline)
-* `Appointment.price_snapshot` (INTEGER, cents), `Appointment.cancellation_reason` (ENUM: `HOLD_EXPIRED`, `WAITLIST_HOLD_EXPIRED`, `CLIENT_REQUEST`, `COMPANY_REQUEST`, `LATE_PAYMENT_REFUNDED`, nullable), `created_at`, `updated_at`.
+* `Appointment.price_snapshot` (INTEGER, cents), `Appointment.payment_policy` (effective policy after vertical / no-show rules, snapshotted at booking time), `Appointment.cancellation_reason` (ENUM: `HOLD_EXPIRED`, `WAITLIST_HOLD_EXPIRED`, `CLIENT_REQUEST`, `COMPANY_REQUEST`, `LATE_PAYMENT_REFUNDED`, nullable), `created_at`, `updated_at`.
 * `WaitlistEntry.hold_appointment` (FK -> `Appointment`, nullable), `created_at` (FIFO ordering).
 * `Company.no_show_threshold` (INTEGER, default `2`), `Company.min_advance_booking_mins` (INTEGER, default `60`).
 * `Service.required_tool` (FK -> `Tool`, nullable) — when set, bookings lock and occupy that tool.

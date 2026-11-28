@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block header %}<a class="brand" href="/">SAVAX</a><a href="{% url 'panel:login' %}">Acceso profesionales</a>{% endblock %}
+{% block content %}
+<div class="card">
+<h1>Your business. Always on.</h1>
+<p>Reservas, cobros protegidos y agenda para profesionales independientes y pequeños negocios.</p>
+<p class="row"><a class="btn" href="{% url 'panel:signup' %}">Crear cuenta</a> <a class="btn secondary" href="{% url 'panel:login' %}">Entrar al panel</a></p>
+</div>
+{% endblock %}

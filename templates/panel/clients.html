@@ -1,0 +1,9 @@
+{% extends "panel/_base.html" %}{% load savax %}
+{% block content %}
+<h2>Clientes</h2>
+<form method="get" class="row"><input type="text" name="q" value="{{ q }}" placeholder="Buscar por nombre, teléfono o email" style="max-width:360px"><button>Buscar</button></form>
+<div class="card"><table><tr><th>Nombre</th><th>Teléfono</th><th>Email</th><th>Citas</th><th>No-shows</th><th>Gastado</th></tr>
+{% for c in clients %}<tr><td><a href="{% url 'panel:client_detail' c.id %}">{{ c.full_name }}</a></td><td>{{ c.phone_e164 }}</td><td>{{ c.email|default:"—" }}</td><td>{{ c.n_appts }}</td><td>{% if c.no_show_count %}<span class="badge NO_SHOW">{{ c.no_show_count }}</span>{% else %}0{% endif %}</td><td>{{ c.total_spent|money }}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted">Sin clientes.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

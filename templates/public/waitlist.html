@@ -1,0 +1,8 @@
+{% extends "public/_base.html" %}
+{% block body %}
+<div class="card">
+<h2 style="margin-top:0">Lista de espera · {{ service.name }}</h2>
+<p class="muted">Si se libera un hueco te avisaremos y lo reservaremos para ti durante 15 minutos.</p>
+<form method="post">{% csrf_token %}{% include "_form.html" %}<button type="submit">Apuntarme</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "panel/_base.html" %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+<h2>Semana del {{ week_start|date:"j M Y" }}</h2>
+<div class="row"><a class="btn secondary small" href="?week={{ prev_week|date:'Y-m-d' }}">←</a><a class="btn secondary small" href="?">Hoy</a><a class="btn secondary small" href="?week={{ next_week|date:'Y-m-d' }}">→</a>
+<a class="btn small" href="{% url 'panel:appointment_new' %}">+ Nueva cita</a></div>
+</div>
+<div class="week">
+{% for day in days %}
+<div class="day {% if day.date == today %}today{% endif %}">
+<strong>{{ day.date|date:"D j" }}</strong>
+{% for a in day.appointments %}
+<a class="appt {{ a.status }}" href="{% url 'panel:appointment_detail' a.id %}">{{ a.start_at|time:"H:i" }} {{ a.client.full_name }}<br><span class="muted">{{ a.service.name }}{% if a.status == "HOLD" %} · HOLD{% endif %}</span></a>
+{% empty %}<p class="muted">—</p>{% endfor %}
+</div>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,321 @@
+import uuid
+
+from django.conf import settings
+from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.contrib.postgres.fields import ArrayField
+from django.db import models
+from django.utils import timezone
+
+from .fields import EncryptedJSONField
+
+
+class VerticalType(models.TextChoices):
+    WELLNESS = "WELLNESS", "Wellness"
+    SPIRITUAL = "SPIRITUAL", "Spiritual"
+    BEAUTY = "BEAUTY", "Beauty"
+    PROFESSIONAL = "PROFESSIONAL", "Professional"
+
+
+class SubscriptionStatus(models.TextChoices):
+    ACTIVE = "ACTIVE", "Active"
+    PAST_DUE = "PAST_DUE", "Past due"
+    CANCELLED = "CANCELLED", "Cancelled"
+
+
+class PlanName(models.TextChoices):
+    BASIC = "BASIC", "Basic"
+    PROFESSIONAL = "PROFESSIONAL", "Professional"
+    INTEGRAL = "INTEGRAL", "Integral"
+
+
+class WorkerRole(models.TextChoices):
+    OWNER = "OWNER", "Owner"
+    STAFF = "STAFF", "Staff"
+
+
+class ToolType(models.TextChoices):
+    MATERIAL = "MATERIAL", "Material"
+    MACHINE = "MACHINE", "Machine"
+
+
+class PaymentPolicy(models.TextChoices):
+    FREE = "FREE", "Gratis"
+    DEPOSIT = "DEPOSIT", "Depósito"
+    FULL_PREPAY = "FULL_PREPAY", "Prepago completo"
+    AUTH_CAPTURE = "AUTH_CAPTURE", "SAVAX Secure (preautorización)"
+
+
+class Modality(models.TextChoices):
+    IN_PERSON = "IN_PERSON", "Presencial"
+    ONLINE = "ONLINE", "Online"
+    PHONE = "PHONE", "Teléfono"
+
+
+class PackageStatus(models.TextChoices):
+    ACTIVE = "ACTIVE", "Active"
+    EXHAUSTED = "EXHAUSTED", "Exhausted"
+    EXPIRED = "EXPIRED", "Expired"
+
+
+class ProviderType(models.TextChoices):
+    STRIPE_CONNECT = "STRIPE_CONNECT", "Stripe Connect"
+    OTHER = "OTHER", "Other"
+
+
+class CustomUserManager(BaseUserManager):
+    use_in_migrations = True
+
+    def _create_user(self, email, password, **extra_fields):
+        if not email:
+            raise ValueError("Email is required")
+        email = self.normalize_email(email)
+        user = self.model(email=email, **extra_fields)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_user(self, email, password=None, **extra_fields):
+        extra_fields.setdefault("is_staff", False)
+        extra_fields.setdefault("is_superuser", False)
+        return self._create_user(email, password, **extra_fields)
+
+    def create_superuser(self, email, password=None, **extra_fields):
+        extra_fields.setdefault("is_staff", True)
+        extra_fields.setdefault("is_superuser", True)
+        return self._create_user(email, password, **extra_fields)
+
+
+class CustomUser(AbstractUser):
+    username = None
+    email = models.EmailField(unique=True)
+
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS: list[str] = []
+
+    objects = CustomUserManager()
+
+    class Meta:
+        db_table = "custom_user"
+
+    def __str__(self):
+        return self.email
+
+
+class Plan(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=20, choices=PlanName.choices, unique=True)
+    setup = models.JSONField(default=dict, blank=True)
+    data = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = "plan"
+
+    def __str__(self):
+        return self.name
+
+
+class Company(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    business_name = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=80, unique=True)
+    vertical_type = models.CharField(max_length=20, choices=VerticalType.choices)
+    plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="companies")
+    subscription_status = models.CharField(
+        max_length=20, choices=SubscriptionStatus.choices, default=SubscriptionStatus.ACTIVE
+    )
+    ai_phone_number = models.CharField(max_length=20, null=True, blank=True)
+    forward_fallback_phone = models.CharField(max_length=20, null=True, blank=True)
+    whatsapp_business_id = models.CharField(max_length=64, null=True, blank=True)
+    external_calendar_sync = models.JSONField(default=dict, blank=True)
+    timezone = models.CharField(max_length=64, default="Europe/Madrid")
+    no_show_threshold = models.PositiveIntegerField(default=2)
+    min_advance_booking_mins = models.PositiveIntegerField(default=60)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "company"
+        verbose_name_plural = "companies"
+
+    def __str__(self):
+        return self.business_name
+
+    @property
+    def is_spiritual(self) -> bool:
+        return self.vertical_type == VerticalType.SPIRITUAL
+
+
+class Worker(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="workers")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="workers"
+    )
+    name = models.CharField(max_length=120)
+    role = models.CharField(max_length=10, choices=WorkerRole.choices, default=WorkerRole.STAFF)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "worker"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Tool(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="tools")
+    name = models.CharField(max_length=120)
+    type = models.CharField(max_length=10, choices=ToolType.choices)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "tool"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+def default_modalities():
+    return [Modality.IN_PERSON]
+
+
+class Service(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="services")
+    name = models.CharField(max_length=160)
+    description = models.TextField(blank=True)
+    duration_mins = models.PositiveIntegerField()
+    buffer_mins = models.PositiveIntegerField(default=0)
+    price_amount = models.PositiveIntegerField(help_text="Cents")
+    currency = models.CharField(max_length=3, default="EUR")
+    payment_policy = models.CharField(max_length=20, choices=PaymentPolicy.choices, default=PaymentPolicy.FREE)
+    deposit_amount = models.PositiveIntegerField(default=0, help_text="Cents")
+    cancel_window_hrs = models.PositiveIntegerField(default=24)
+    is_package_eligible = models.BooleanField(default=False)
+    allowed_modalities = ArrayField(
+        models.CharField(max_length=20, choices=Modality.choices), default=default_modalities
+    )
+    required_tool = models.ForeignKey(Tool, on_delete=models.SET_NULL, null=True, blank=True, related_name="services")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "service"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def block_minutes(self) -> int:
+        return self.duration_mins + self.buffer_mins
+
+
+class BaseRule(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="base_rules")
+    worker = models.ForeignKey(Worker, on_delete=models.CASCADE, null=True, blank=True, related_name="base_rules")
+    day_of_week = models.PositiveSmallIntegerField(
+        choices=[
+            (0, "Lunes"),
+            (1, "Martes"),
+            (2, "Miércoles"),
+            (3, "Jueves"),
+            (4, "Viernes"),
+            (5, "Sábado"),
+            (6, "Domingo"),
+        ]
+    )
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+
+    class Meta:
+        db_table = "base_rule"
+        ordering = ["day_of_week", "start_time"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(start_time__lt=models.F("end_time")), name="base_rule_start_before_end"
+            ),
+            models.CheckConstraint(condition=models.Q(day_of_week__lte=6), name="base_rule_valid_day"),
+        ]
+
+
+class ScheduleException(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="schedule_exceptions")
+    worker = models.ForeignKey(
+        Worker, on_delete=models.CASCADE, null=True, blank=True, related_name="schedule_exceptions"
+    )
+    date = models.DateField()
+    is_blocked = models.BooleanField(default=True)
+    custom_start = models.TimeField(null=True, blank=True)
+    custom_end = models.TimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "schedule_exception"
+        ordering = ["date"]
+
+
+class Client(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="clients")
+    full_name = models.CharField(max_length=160)
+    phone_e164 = models.CharField(max_length=20, db_index=True)
+    email = models.EmailField(null=True, blank=True)
+    no_show_count = models.PositiveIntegerField(default=0)
+    total_spent = models.PositiveIntegerField(default=0, help_text="Cents")
+    gdpr_consent_at = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "client"
+        ordering = ["full_name"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "phone_e164"], name="client_unique_phone_per_company"),
+        ]
+
+    def __str__(self):
+        return f"{self.full_name} ({self.phone_e164})"
+
+
+class Package(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="packages")
+    client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name="packages")
+    service = models.ForeignKey(Service, on_delete=models.CASCADE, related_name="packages")
+    total_sessions = models.PositiveIntegerField()
+    remaining_sessions = models.PositiveIntegerField()
+    expires_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=10, choices=PackageStatus.choices, default=PackageStatus.ACTIVE)
+
+    class Meta:
+        db_table = "package"
+
+    def is_redeemable(self, at=None) -> bool:
+        at = at or timezone.now()
+        return (
+            self.status == PackageStatus.ACTIVE
+            and self.remaining_sessions > 0
+            and (self.expires_at is None or self.expires_at > at)
+        )
+
+
+class PaymentProvider(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="payment_providers")
+    provider_type = models.CharField(max_length=20, choices=ProviderType.choices, default=ProviderType.STRIPE_CONNECT)
+    credentials = EncryptedJSONField(null=True, blank=True)
+    extra_data = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = "payment_provider"
+
+    @property
+    def stripe_account_id(self) -> str | None:
+        return self.extra_data.get("stripe_account_id")
+
+    @property
+    def charges_enabled(self) -> bool:
+        return bool(self.extra_data.get("charges_enabled"))

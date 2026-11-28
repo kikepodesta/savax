@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="card"><h2 style="margin-top:0">Crea tu cuenta SAVAX</h2>
+<form method="post">{% csrf_token %}{% include "_form.html" %}<button>Crear cuenta</button></form></div>
+{% endblock %}

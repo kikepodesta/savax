@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Panel · {{ request.company.business_name }}{% endblock %}
+{% block header %}
+<a class="brand" href="{% url 'panel:agenda' %}">SAVAX · {{ request.company.business_name }}</a>
+<a href="{% url 'panel:agenda' %}">Agenda</a>
+<a href="{% url 'panel:services' %}">Servicios</a>
+<a href="{% url 'panel:schedule' %}">Horarios</a>
+<a href="{% url 'panel:exceptions' %}">Excepciones</a>
+<a href="{% url 'panel:clients' %}">Clientes</a>
+<a href="{% url 'panel:waitlist' %}">Lista de espera</a>
+<a href="{% url 'panel:payments' %}">Pagos</a>
+<a href="{% url 'public:company' request.company.slug %}" target="_blank">Widget ↗</a>
+<form method="post" action="{% url 'panel:logout' %}" class="inline">{% csrf_token %}<button class="small secondary">Salir</button></form>
+{% endblock %}

@@ -32,7 +32,7 @@ Verticales soportadas:
 savax-backend/
 ├── AGENTS.md                   Reglas de arquitectura y Data Model canónico
 ├── README.txt                  Este archivo
-├── docker-compose.yml          postgres, redis, web, celery, voice_worker, caddy
+├── docker-compose.yml          postgres, redis, web, celery_worker, celery_beat, caddy (voice_worker en fase 2)
 ├── .env.example                Plantilla de variables de entorno
 ├── requirements.txt            Dependencias Python
 ├── docs/
@@ -43,22 +43,36 @@ savax-backend/
 │       └── 03_ai_assistants.md     Worker de voz Pipecat y asistente WhatsApp
 ├── core/                       Configuración Django, ASGI/WSGI y CustomUser
 ├── booking/                    App principal (models, services, api, tasks)
-└── voice_worker/               Servicio FastAPI + Pipecat en tiempo real
+├── templates/                Widget público y panel del profesional (Django templates)
+├── tests/                    pytest (concurrencia, HOLD, waitlist, webhooks, pago tardío)
+└── voice_worker/             (fase 2) Servicio FastAPI + Pipecat en tiempo real
 
 --------------------------------------------------------------------------------
 3. ARRANQUE RÁPIDO EN LOCAL (DOCKER)
 --------------------------------------------------------------------------------
-1. Copiar variables de entorno:
+1. Copiar variables de entorno y generar la clave Fernet (FIELD_ENCRYPTION_KEY):
    cp .env.example .env
+   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 
-2. Construir y levantar los servicios:
+2. Construir y levantar los servicios (postgres, redis, web, celery_worker,
+   celery_beat; las migraciones se aplican al arrancar `web`):
    docker compose up --build -d
+   (producción con Caddy + SSL: SAVAX_DOMAIN=midominio.es docker compose --profile prod up -d)
 
-3. Ejecutar migraciones de base de datos:
-   docker compose exec web python manage.py migrate
+3. Datos de demo (negocio /demo/ y login demo@savax.app / demo1234):
+   docker compose exec web python manage.py seed_demo
 
-4. Ejecutar la suite de tests:
-   docker compose exec web pytest
+4. Abrir:
+   - Widget público:  http://localhost:8000/demo/
+   - Panel profesional: http://localhost:8000/panel/
+   - API (OpenAPI):   http://localhost:8000/api/docs
+
+5. Tests (requieren PostgreSQL; build con dependencias de desarrollo):
+   INSTALL_DEV=true docker compose build && docker compose run --rm web pytest
+   o en local: pip install -r requirements-dev.txt && pytest
+
+Sin claves de Stripe y con DJANGO_DEBUG=1 se usa un gateway simulado: el
+onboarding de Stripe Connect y el checkout se pueden probar de punta a punta.
 
 --------------------------------------------------------------------------------
 4. DOCUMENTACIÓN Y DESARROLLO

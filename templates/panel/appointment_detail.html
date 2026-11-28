@@ -1,0 +1,26 @@
+{% extends "panel/_base.html" %}{% load savax %}
+{% block content %}
+<p><a href="{% url 'panel:agenda' %}?week={{ appt.start_at|date:'Y-m-d' }}">← Agenda</a></p>
+<div class="card">
+<h2 style="margin-top:0">{{ appt.service.name }} <span class="badge {{ appt.status }}">{{ appt.get_status_display }}</span></h2>
+<p>{{ appt.start_at|date:"l j F Y" }} · {{ appt.start_at|time:"H:i" }}–{{ appt.end_at|time:"H:i" }}{% if appt.worker %} · {{ appt.worker.name }}{% endif %} · {{ appt.get_modality_display }}</p>
+<p>Cliente: <a href="{% url 'panel:client_detail' appt.client.id %}">{{ appt.client.full_name }}</a> · {{ appt.client.phone_e164 }}{% if appt.client.no_show_count %} · <span class="badge NO_SHOW">{{ appt.client.no_show_count }} no-show</span>{% endif %}</p>
+<p class="muted">Canal: {{ appt.get_booking_channel_display }} · Política: {{ appt.get_payment_policy_display }} · Precio: {{ appt.price_snapshot|money:appt.service.currency }}{% if appt.cancellation_reason %} · Motivo: {{ appt.get_cancellation_reason_display }}{% endif %}</p>
+{% if appt.status == "HOLD" %}<p class="notice">Pendiente de pago hasta {{ appt.hold_expires_at|time:"H:i" }}. Enlace del cliente: <code>{{ manage_path }}</code></p>{% endif %}
+{% if appt.client_notes %}<p>Notas del cliente: {{ appt.client_notes }}</p>{% endif %}
+{% if transactions %}
+<table><tr><th>Método</th><th>Estado</th><th>Bruto</th><th>Comisión</th><th>Neto</th><th>Waiver</th></tr>
+{% for t in transactions %}<tr><td>{{ t.get_payment_method_display }}</td><td><span class="badge {{ t.payment_status }}">{{ t.get_payment_status_display }}</span></td><td>{{ t.gross_amount|money:t.currency }}</td><td>{{ t.platform_fee|money:t.currency }}</td><td>{{ t.net_company_amount|money:t.currency }}</td><td class="muted">{% if t.waiver_accepted_at %}{{ t.waiver_accepted_at|date:"j M H:i" }} · {{ t.waiver_ip_address }}{% else %}—{% endif %}</td></tr>{% endfor %}
+</table>
+{% endif %}
+<div class="row" style="margin-top:1rem">
+{% if appt.status == "CONFIRMED" or appt.status == "IN_PROGRESS" %}
+<form method="post" action="{% url 'panel:appointment_action' appt.id 'complete' %}">{% csrf_token %}<button>Completada</button></form>
+<form method="post" action="{% url 'panel:appointment_action' appt.id 'no_show' %}">{% csrf_token %}<button class="secondary">No-show</button></form>
+{% endif %}
+{% if appt.status == "CONFIRMED" or appt.status == "HOLD" %}
+<form method="post" action="{% url 'panel:appointment_action' appt.id 'cancel' %}" onsubmit="return confirm('¿Cancelar la cita? Se reembolsará al cliente.')">{% csrf_token %}<button class="danger">Cancelar (negocio)</button></form>
+{% endif %}
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,120 @@
+from datetime import date, datetime
+from uuid import UUID
+
+from django.shortcuts import get_object_or_404
+from ninja import Router
+from ninja_jwt.authentication import JWTAuth
+
+from booking.models import Appointment, AppointmentStatus, BookingChannel
+from booking.services import AvailabilityEngine, BookingRequest, BookingService, PaymentService, WaitlistService
+from booking.services.exceptions import BookingError, SlotUnavailableError
+from booking.services.notifications import manage_url, pay_url
+from booking.services.payments import WebhookSignatureError
+from core.models import Company, Service, Worker
+
+from .schemas import (
+    AppointmentOut,
+    BookingIn,
+    BookingOut,
+    ErrorOut,
+    ServiceOut,
+    SlotOut,
+    WaitlistIn,
+    WaitlistOut,
+)
+
+public = Router(tags=["public"])
+panel = Router(tags=["panel"], auth=JWTAuth())
+webhooks = Router(tags=["webhooks"])
+
+
+def _company(slug: str) -> Company:
+    return get_object_or_404(Company, slug=slug)
+
+
+@public.get("/{slug}/services", response=list[ServiceOut])
+def list_services(request, slug: str):
+    company = _company(slug)
+    return Service.objects.filter(company_id=company.id, is_active=True)
+
+
+@public.get("/{slug}/availability", response=list[SlotOut])
+def availability(request, slug: str, service_id: UUID, date: date, worker_id: UUID | None = None):
+    company = _company(slug)
+    service = get_object_or_404(Service, company_id=company.id, id=service_id, is_active=True)
+    worker = get_object_or_404(Worker, company_id=company.id, id=worker_id, is_active=True) if worker_id else None
+    return AvailabilityEngine(company).get_slots(service, date, worker=worker)
+
+
+@public.post("/{slug}/bookings", response={201: BookingOut, 400: ErrorOut, 409: ErrorOut})
+def create_booking(request, slug: str, payload: BookingIn):
+    company = _company(slug)
+    service = get_object_or_404(Service, company_id=company.id, id=payload.service_id, is_active=True)
+    try:
+        result = BookingService().create(
+            BookingRequest(
+                company=company,
+                service=service,
+                start_at=payload.start_at,
+                client_name=payload.client_name,
+                client_phone=payload.client_phone,
+                client_email=payload.client_email,
+                worker_id=payload.worker_id,
+                modality=payload.modality,
+                client_notes=payload.client_notes,
+                gdpr_consent=payload.gdpr_consent,
+                booking_channel=BookingChannel.WEB_WIDGET,
+            )
+        )
+    except SlotUnavailableError as exc:
+        return 409, {"detail": str(exc)}
+    except BookingError as exc:
+        return 400, {"detail": str(exc)}
+    appt = result.appointment
+    return 201, {
+        "appointment_id": appt.id,
+        "status": appt.status,
+        "start_at": appt.start_at,
+        "end_at": appt.end_at,
+        "hold_expires_at": appt.hold_expires_at,
+        "payment_policy": result.payment_policy,
+        "amount_due": result.amount_due,
+        "manage_url": manage_url(appt),
+        "pay_url": pay_url(appt) if appt.status == AppointmentStatus.HOLD else None,
+    }
+
+
+@public.post("/{slug}/waitlist", response={201: WaitlistOut, 400: ErrorOut})
+def join_waitlist(request, slug: str, payload: WaitlistIn):
+    company = _company(slug)
+    service = get_object_or_404(Service, company_id=company.id, id=payload.service_id, is_active=True)
+    try:
+        entry = WaitlistService().join(
+            company,
+            service,
+            payload.client_name,
+            payload.client_phone,
+            payload.desired_date,
+            payload.time_range,
+            payload.client_email,
+        )
+    except BookingError as exc:
+        return 400, {"detail": str(exc)}
+    return 201, entry
+
+
+@panel.get("/appointments", response=list[AppointmentOut])
+def panel_appointments(request, start: datetime, end: datetime):
+    worker = Worker.objects.filter(user=request.auth, is_active=True).select_related("company").first()
+    if worker is None:
+        return []
+    return Appointment.objects.filter(company_id=worker.company_id, start_at__gte=start, start_at__lt=end)
+
+
+@webhooks.post("/stripe", response={200: dict, 400: ErrorOut})
+def stripe_webhook(request):
+    try:
+        result = PaymentService().handle_webhook(request.body, request.headers.get("Stripe-Signature", ""))
+    except WebhookSignatureError as exc:
+        return 400, {"detail": str(exc)}
+    return 200, {"result": result}
