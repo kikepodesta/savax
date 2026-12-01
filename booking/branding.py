@@ -1,0 +1,58 @@
+"""Per-company look & feel for public pages and booking buttons, plus the safe "back to your site" link."""
+
+from urllib.parse import urlsplit
+
+DARK_TEXT = "#0b1b33"
+WHITE = "#ffffff"
+
+
+def _luminance(hex_color: str) -> float:
+    rgb = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def text_on(hex_color: str) -> str:
+    """White or dark text, whichever has the higher WCAG contrast on the given background."""
+    try:
+        lum = _luminance(hex_color)
+    except (ValueError, IndexError, TypeError):
+        return WHITE
+    return WHITE if (1.05 / (lum + 0.05)) >= ((lum + 0.05) / (_luminance(DARK_TEXT) + 0.05)) else DARK_TEXT
+
+
+def _host(url: str) -> str:
+    host = (urlsplit(url).hostname or "").lower()
+    return host.removeprefix("www.")
+
+
+def allowed_return_hosts(company) -> set[str]:
+    return {h for h in (_host(company.website), _host(company.return_url)) if h}
+
+
+def safe_return_url(company, url: str | None) -> str:
+    """Only http(s) URLs on the company's own site are accepted (prevents open redirects / phishing links)."""
+    if not url or len(url) > 500:
+        return ""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or _host(url) not in allowed_return_hosts(company):
+        return ""
+    return url
+
+
+def _session_key(company) -> str:
+    return f"savax_return:{company.id}"
+
+
+def remember_return(request, company) -> None:
+    url = safe_return_url(company, request.GET.get("return"))
+    if url:
+        request.session[_session_key(company)] = url
+
+
+def return_url_for(request, company) -> str:
+    if request is not None and hasattr(request, "session"):
+        url = request.session.get(_session_key(company))
+        if url:
+            return url
+    return company.return_url or company.website

@@ -3,6 +3,7 @@ import uuid
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.contrib.postgres.fields import ArrayField
+from django.core.validators import RegexValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -122,6 +123,14 @@ class Plan(models.Model):
         return self.name
 
 
+HEX_COLOR_VALIDATOR = RegexValidator(r"^#[0-9a-fA-F]{6}$", _("Usa un color en formato #RRGGBB."))
+
+
+def company_logo_path(instance, filename):
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "png"
+    return f"logos/{instance.id}/{uuid.uuid4().hex[:12]}.{ext}"
+
+
 class Company(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     business_name = models.CharField(max_length=200)
@@ -145,6 +154,18 @@ class Company(models.Model):
     address = models.CharField(_("Dirección"), max_length=255, blank=True)
     website = models.URLField(_("Web"), blank=True)
     instagram = models.CharField(_("Instagram"), max_length=60, blank=True)
+    logo = models.ImageField(_("Logo"), upload_to=company_logo_path, blank=True)
+    brand_color = models.CharField(
+        _("Color principal"), max_length=7, default="#0f5ca1", validators=[HEX_COLOR_VALIDATOR]
+    )
+    brand_accent = models.CharField(
+        _("Color secundario"), max_length=7, default="#2a8fbe", validators=[HEX_COLOR_VALIDATOR]
+    )
+    return_url = models.URLField(
+        _("Volver a tu web"),
+        blank=True,
+        help_text=_("Página a la que vuelve el cliente después de reservar, p. ej. https://tuweb.com/#reservas."),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -1,4 +1,4 @@
-{% extends "panel/_base.html" %}{% load i18n %}
+{% extends "panel/_base.html" %}{% load savax i18n %}
 {% block content %}
 <div class="page-head"><h2>{% translate "Añade el botón de reserva a tu web y redes" %}</h2></div>
 <p class="muted">{% translate "Tus clientes reservan desde tu página de SAVAX. Comparte este enlace donde te encuentren: web, Instagram, Facebook, Google o WhatsApp." %}</p>
@@ -12,14 +12,16 @@
 <div class="card">
 <h3>2. {% translate "Botón para tu web" %}</h3>
 <p class="muted">{% translate "Pega este código HTML donde quieras que aparezca el botón (WordPress: bloque «HTML personalizado»; Wix: «Insertar código»; Shopify: sección «HTML personalizado»)." %}</p>
-<p><a class="preview-btn" href="{{ booking_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="calendar" %} {% translate "Reservar cita" %}</a></p>
-<div class="copy"><pre id="snip-button">&lt;a href="{{ booking_url }}" target="_blank" rel="noopener" style="display:inline-block;background:#0f5ca1;color:#fff;padding:12px 22px;border-radius:999px;font:600 15px system-ui,sans-serif;text-decoration:none"&gt;{% translate "Reservar cita" %}&lt;/a&gt;</pre><button class="small secondary" data-copy="snip-button">{% translate "Copiar" %}</button></div>
+<p><a class="preview-btn" style="background:{{ company.brand_color }};color:{{ company.brand_color|text_on }}" href="{{ booking_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="calendar" %} {% translate "Reservar cita" %}</a></p>
+<p class="muted">{% blocktranslate %}Para que tus clientes vuelvan a un punto concreto de tu web después de reservar, añade <code>?return=</code> con esa dirección al enlace, por ejemplo <code>…/?return=https://tuweb.com/#reservas</code>. Si no lo añades, se usa la página configurada en «Mi empresa → Volver a tu web».{% endblocktranslate %}</p>
+<div class="copy"><pre id="snip-button">&lt;a href="{{ booking_url }}" target="_blank" rel="noopener" style="display:inline-block;background:{{ company.brand_color }};color:{{ company.brand_color|text_on }};padding:12px 22px;border-radius:999px;font:600 15px system-ui,sans-serif;text-decoration:none"&gt;{% translate "Reservar cita" %}&lt;/a&gt;</pre><button class="small secondary" data-copy="snip-button">{% translate "Copiar" %}</button></div>
 </div>
 
 <div class="card">
 <h3>3. {% translate "Botón flotante (siempre visible)" %}</h3>
 <p class="muted">{% translate "Añade esta línea antes de cerrar la etiqueta </body> de tu web. Mostrará un botón fijo en la esquina inferior en todas las páginas. Puedes cambiar el texto, el color y el lado (left/right)." %}</p>
-<div class="copy"><pre id="snip-float">&lt;script src="{{ widget_js_url }}" data-savax-url="{{ booking_url }}" data-label="{% translate 'Reservar cita' %}" data-color="#0f5ca1" data-position="right" async&gt;&lt;/script&gt;</pre><button class="small secondary" data-copy="snip-float">{% translate "Copiar" %}</button></div>
+<p class="muted">{% translate "El botón flotante abre la reserva en la misma pestaña y, al terminar, el cliente ve un botón para volver exactamente a la página de tu web desde la que pulsó." %}</p>
+<div class="copy"><pre id="snip-float">&lt;script src="{{ widget_js_url }}" data-savax-url="{{ booking_url }}" data-label="{% translate 'Reservar cita' %}" data-color="{{ company.brand_color }}" data-text-color="{{ company.brand_color|text_on }}" data-position="right" async&gt;&lt;/script&gt;</pre><button class="small secondary" data-copy="snip-float">{% translate "Copiar" %}</button></div>
 </div>
 
 <div class="grid">

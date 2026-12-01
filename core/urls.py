@@ -1,7 +1,9 @@
+from django.conf import settings
 from django.contrib import admin
 from django.db import connection
 from django.http import HttpResponsePermanentRedirect, JsonResponse
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 from booking.api.api import api
 
@@ -25,5 +27,7 @@ urlpatterns = [
     path("gestion/", include("booking.urls_panel", namespace="panel")),
     path("panel/", legacy_panel_redirect),
     path("panel/<path:rest>", legacy_panel_redirect),
-    path("", include("booking.urls_public", namespace="public")),
 ]
+if settings.SERVE_MEDIA:
+    urlpatterns.append(re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}))
+urlpatterns.append(path("", include("booking.urls_public", namespace="public")))

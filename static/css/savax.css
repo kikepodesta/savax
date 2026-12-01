@@ -121,3 +121,18 @@ body.auth-page .auth-wrap{position:relative;z-index:1;min-height:calc(100vh - 90
 .side .account:hover,.side .account.active{background:var(--bg-2)}.side .account .avatar{width:32px;height:32px;font-size:.85rem}
 .side .account small{display:block;color:var(--muted);font-size:.78rem;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:860px){.settings{grid-template-columns:1fr}.settings nav{position:static;flex-direction:row;overflow:auto}.form-grid{grid-template-columns:1fr}}
+
+/* company branding */
+.biz-logo{height:38px;max-width:200px;object-fit:contain;display:block}
+.back-site{display:inline-flex;align-items:center;gap:.3rem;font-size:.9rem}
+.brand-grid{display:grid;grid-template-columns:1fr 280px;gap:1.4rem;align-items:start}
+.logo-drop{border:1px dashed var(--line);border-radius:12px;background:var(--bg-2);min-height:92px;display:grid;place-items:center;padding:.8rem;margin-bottom:.6rem}
+.logo-drop img{max-height:72px;max-width:100%;object-fit:contain}
+.color-field{display:flex;align-items:center;gap:.6rem}.color-field input[type=color]{width:46px;height:38px;padding:3px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.checkbox-inline{display:flex;align-items:center;font-weight:400;margin:.4rem 0}.logo-drop+input+.checkbox-inline+span,.logo-drop+input+span{display:block;margin-top:.3rem}
+.brand-preview{--bp-main:#0f5ca1;--bp-accent:#2a8fbe;--bp-on:#fff;border:1px solid var(--line);border-radius:14px;padding:1rem;background:#fff;display:flex;flex-direction:column;gap:.8rem;box-shadow:var(--shadow)}
+.bp-head{border-bottom:1px solid var(--line);padding-bottom:.7rem;min-height:36px;display:flex;align-items:center}.bp-head img{max-height:34px;max-width:100%;object-fit:contain}
+.bp-slot{align-self:flex-start;border:1px solid var(--bp-accent);color:var(--bp-main);background:color-mix(in srgb,var(--bp-main) 9%,#fff);border-radius:999px;padding:.35rem .9rem;font-weight:600;font-size:.9rem}
+.bp-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;background:var(--bp-main);color:var(--bp-on);border-radius:999px;padding:.7rem 1.1rem;font-weight:600}
+.bp-btn:hover{color:var(--bp-on);filter:brightness(1.06)}
+@media (max-width:860px){.brand-grid{grid-template-columns:1fr}}

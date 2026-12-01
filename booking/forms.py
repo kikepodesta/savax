@@ -275,6 +275,10 @@ class CompanyProfileForm(forms.ModelForm):
             "address",
             "website",
             "instagram",
+            "logo",
+            "brand_color",
+            "brand_accent",
+            "return_url",
             "min_advance_booking_mins",
             "no_show_threshold",
         ]
@@ -289,7 +293,13 @@ class CompanyProfileForm(forms.ModelForm):
             "description": _("Se muestra en tu página de reservas."),
             "instagram": _("Tu usuario, sin @."),
         }
-        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3}),
+            "logo": forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp"}),
+            "brand_color": forms.TextInput(attrs={"type": "color"}),
+            "brand_accent": forms.TextInput(attrs={"type": "color"}),
+            "return_url": forms.URLInput(attrs={"placeholder": "https://tuweb.com/#reservas"}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -297,6 +307,8 @@ class CompanyProfileForm(forms.ModelForm):
         self.fields["timezone"] = forms.ChoiceField(
             label=_("Zona horaria"), choices=[(tz, tz.replace("_", " ")) for tz in country.timezones]
         )
+        self._old_logo = self.instance.logo.name if self.instance.logo else ""
+        self.fields["logo"].help_text = _("PNG, JPG o WebP de hasta 2 MB. Mejor horizontal y con fondo transparente.")
         self.fields["min_advance_booking_mins"].min_value = 0
         self.fields["no_show_threshold"].min_value = 1
 
@@ -311,6 +323,37 @@ class CompanyProfileForm(forms.ModelForm):
             return normalize_phone(raw, self.instance.country_config.phone_region)
         except InvalidPhoneError as exc:
             raise forms.ValidationError(_("Teléfono no válido.")) from exc
+
+    def clean_logo(self):
+        from django.conf import settings
+
+        logo = self.cleaned_data.get("logo")
+        if logo and hasattr(logo, "image"):
+            if logo.size > settings.LOGO_MAX_BYTES:
+                raise forms.ValidationError(_("El logo no puede superar los 2 MB."))
+            if (logo.image.format or "").upper() not in ("PNG", "JPEG", "WEBP"):
+                raise forms.ValidationError(_("Formato no admitido. Usa PNG, JPG o WebP."))
+        return logo
+
+    def clean_brand_color(self):
+        return self.cleaned_data["brand_color"].lower()
+
+    def clean_brand_accent(self):
+        return self.cleaned_data["brand_accent"].lower()
+
+    def clean_return_url(self):
+        from urllib.parse import urlsplit
+
+        url = self.cleaned_data.get("return_url", "")
+        if url and urlsplit(url).scheme not in ("http", "https"):
+            raise forms.ValidationError(_("Debe ser una página de tu web (http o https)."))
+        return url
+
+    def save(self, commit=True):
+        company = super().save(commit)
+        if commit and self._old_logo and "logo" in self.changed_data and company.logo.name != self._old_logo:
+            company.logo.storage.delete(self._old_logo)
+        return company
 
     def clean_instagram(self):
         value = self.cleaned_data.get("instagram", "").strip()

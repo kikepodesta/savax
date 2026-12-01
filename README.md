@@ -92,6 +92,12 @@ Código propietario y confidencial — SAVAX. Todos los derechos reservados.
 - Idiomas: `es` (base), `es-mx`, `es-ar` y `en`. El visitante puede elegir idioma (cookie); si no, el widget usa el idioma del país del negocio.
 - Tras cambiar textos: `python manage.py makemessages -l en -l es_MX -l es_AR --ignore=.venv --ignore=tests`, traducir `locale/*/LC_MESSAGES/django.po` y `python manage.py compilemessages` (los `.mo` se versionan).
 
+## Marca de la empresa y vuelta a su web
+
+- **Mi empresa → Imagen de marca:** logo (PNG/JPG/WebP, 2 MB) y colores principal/secundario. Se aplican a la página pública de reservas y a los códigos del botón (el color del texto se elige solo para que contraste).
+- **Volver a tu web:** tras reservar, el cliente ve "Volver a <negocio>". Destino: el `?return=` con el que llegó (solo URLs del dominio de `website`/`return_url` de la empresa, para evitar redirecciones abiertas) o, si no, `return_url`/`website`. El botón flotante (`static/js/savax-widget.js`) envía la página actual como `return` y abre en la misma pestaña (`data-new-tab="true"` / `data-return="false"` para cambiarlo).
+- Los logos se guardan en `MEDIA_ROOT` (volumen `media` en docker-compose) y Django los sirve en `/media/` mientras `SERVE_MEDIA=1`.
+
 ## Cuenta, recuperación de contraseña y plantillas de mensajes
 
 - Gestión → **Mi empresa** (`/gestion/empresa/`): datos públicos del negocio (descripción, contacto, web, Instagram) y reglas de reserva. **Mi cuenta** (`/gestion/cuenta/`): datos del usuario y cambio de contraseña.

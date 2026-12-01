@@ -25,5 +25,8 @@
 </div>
 {% endif %}
 </div>
+{% return_url company as back_url %}{% if back_url %}
+<a class="btn lg" style="width:100%;margin-bottom:.8rem" href="{{ back_url }}">{% include "_icon.html" with name="arrow-left" size=16 %} {% blocktranslate with name=company.business_name %}Volver a {{ name }}{% endblocktranslate %}</a>
+{% endif %}
 <p class="muted" style="text-align:center">{% translate "Guarda este enlace para gestionar tu cita." %}</p>
 {% endblock %}

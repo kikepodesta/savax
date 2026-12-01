@@ -212,6 +212,7 @@ def integrate(request):
         {
             "booking_url": site + reverse("public:company", args=[company.slug]),
             "widget_js_url": site + static("js/savax-widget.js"),
+            "company": company,
         },
     )
 
@@ -442,7 +443,7 @@ def payments_refresh(request):
 
 @company_required
 def company_profile(request):
-    form = CompanyProfileForm(request.POST or None, instance=request.company)
+    form = CompanyProfileForm(request.POST or None, request.FILES or None, instance=request.company)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, _("Datos de la empresa guardados."))

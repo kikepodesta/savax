@@ -101,6 +101,8 @@ def test_company_profile_update(logged, company):
             "instagram": "https://instagram.com/zenstudio/",
             "min_advance_booking_mins": 30,
             "no_show_threshold": 2,
+            "brand_color": "#0f5ca1",
+            "brand_accent": "#2a8fbe",
         },
     )
     assert resp.status_code == 302

@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from booking.branding import remember_return
 from booking.forms import BookingForm, CheckoutForm, WaitlistForm
 from booking.models import Appointment, AppointmentStatus, BookingChannel, WaitlistEntry, WaitlistStatus
 from booking.services import AvailabilityEngine, BookingRequest, BookingService, PaymentService, WaitlistService
@@ -27,6 +28,7 @@ def home(request):
 def _company(request, slug):
     company = get_object_or_404(Company, slug=slug)
     activate_company_language(request, company)
+    remember_return(request, company)
     return company
 
 
