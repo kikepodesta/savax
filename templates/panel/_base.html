@@ -14,9 +14,13 @@
 <a class="item {% if 'payments' in u %}active{% endif %}" href="{% url 'panel:payments' %}"><span class="ico">{% include "_icon.html" with name="card" %}</span>{% translate "Pagos" %}</a>
 <a class="item {% if u == 'integrate' %}active{% endif %}" href="{% url 'panel:integrate' %}"><span class="ico">{% include "_icon.html" with name="link" %}</span>{% translate "Botón de reserva" %}</a>
 <div class="bottom">
+<a class="item {% if u == 'company_profile' %}active{% endif %}" href="{% url 'panel:company_profile' %}"><span class="ico">{% include "_icon.html" with name="building" %}</span>{% translate "Mi empresa" %}</a>
 <a class="item" href="{% url 'public:company' request.company.slug %}" target="_blank"><span class="ico">{% include "_icon.html" with name="external" %}</span>{% translate "Ver mi página" %}</a>
 <div style="padding:.4rem .7rem">{% include "_language.html" %}</div>
-<form method="post" action="{% url 'panel:logout' %}">{% csrf_token %}<button class="small secondary" style="margin:.4rem .7rem">{% translate "Cerrar sesión" %}</button></form>
+<div class="row between" style="padding:.3rem 0 0">
+<a class="account {% if u == 'account' %}active{% endif %}" href="{% url 'panel:account' %}" title="{% translate 'Mi cuenta' %}"><span class="avatar">{{ request.user.first_name|default:request.user.email|first|upper }}</span><span><strong>{{ request.user.first_name|default:_("Mi cuenta") }}</strong><small>{{ request.user.email }}</small></span></a>
+<form method="post" action="{% url 'panel:logout' %}">{% csrf_token %}<button class="small secondary" title="{% translate 'Cerrar sesión' %}" aria-label="{% translate 'Cerrar sesión' %}">{% include "_icon.html" with name="logout" size=16 %}</button></form>
+</div>
 </div>
 </aside>
 <section class="app-main"><div class="inner">

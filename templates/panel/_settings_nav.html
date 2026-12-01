@@ -1,0 +1,6 @@
+{% load i18n %}<nav>
+<a class="{% if section == 'company' %}active{% endif %}" href="{% url 'panel:company_profile' %}">{% include "_icon.html" with name="building" %} {% translate "Mi empresa" %}</a>
+<a class="{% if section == 'account' %}active{% endif %}" href="{% url 'panel:account' %}">{% include "_icon.html" with name="user" %} {% translate "Mi cuenta" %}</a>
+<a href="{% url 'panel:payments' %}">{% include "_icon.html" with name="card" %} {% translate "Pagos" %}</a>
+<a href="{% url 'panel:integrate' %}">{% include "_icon.html" with name="link" %} {% translate "Botón de reserva" %}</a>
+</nav>

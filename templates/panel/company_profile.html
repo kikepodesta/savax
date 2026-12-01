@@ -1,0 +1,40 @@
+{% extends "panel/_base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><h2>{% translate "Configuración" %}</h2></div>
+<div class="settings">{% include "panel/_settings_nav.html" %}
+<div>
+<form method="post" class="card">{% csrf_token %}
+<h3>{% translate "Datos del negocio" %}</h3>
+<p class="lead">{% translate "Así te verán tus clientes en tu página de reservas y en los emails." %}</p>
+{{ form.non_field_errors }}
+<div class="form-grid">
+{% include "panel/_field.html" with f=form.business_name cls="full" %}
+{% include "panel/_field.html" with f=form.vertical_type %}
+{% include "panel/_field.html" with f=form.timezone %}
+{% include "panel/_field.html" with f=form.description cls="full" %}
+</div>
+<h3 style="margin-top:1.4rem">{% translate "Contacto" %}</h3>
+<div class="form-grid">
+{% include "panel/_field.html" with f=form.contact_email %}
+{% include "panel/_field.html" with f=form.contact_phone %}
+{% include "panel/_field.html" with f=form.address cls="full" %}
+{% include "panel/_field.html" with f=form.website %}
+{% include "panel/_field.html" with f=form.instagram %}
+</div>
+<h3 style="margin-top:1.4rem">{% translate "Reglas de reserva" %}</h3>
+<div class="form-grid">
+{% include "panel/_field.html" with f=form.min_advance_booking_mins %}
+{% include "panel/_field.html" with f=form.no_show_threshold %}
+</div>
+<div class="form-actions"><a class="btn secondary" href="{% url 'public:company' request.company.slug %}" target="_blank">{% translate "Ver mi página" %}</a><button>{% translate "Guardar cambios" %}</button></div>
+</form>
+<div class="card"><h3>{% translate "Datos fijos" %}</h3>
+<dl class="kv">
+<dt>{% translate "Página de reservas" %}</dt><dd>{{ request.scheme }}://{{ request.get_host }}/{{ request.company.slug }}/</dd>
+<dt>{% translate "País" %}</dt><dd>{{ request.company.get_country_display }}</dd>
+<dt>{% translate "Moneda" %}</dt><dd>{{ request.company.currency }}</dd>
+<dt>{% translate "Plan" %}</dt><dd>{{ request.company.plan.get_name_display }}</dd>
+</dl>
+<p class="muted" style="margin-bottom:0">{% translate "Para cambiar el país o la URL de tu página escríbenos: afecta a la moneda, los cobros y los enlaces que ya compartiste." %}</p></div>
+</div></div>
+{% endblock %}

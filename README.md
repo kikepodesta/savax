@@ -91,3 +91,10 @@ Código propietario y confidencial — SAVAX. Todos los derechos reservados.
 - Países soportados: España (EUR), México (MXN) y Argentina (ARS), configurados en `core/countries.py` (moneda, zonas horarias, prefijo telefónico, idioma, textos legales y proveedores de pago). `Company.country` se elige al registrarse.
 - Idiomas: `es` (base), `es-mx`, `es-ar` y `en`. El visitante puede elegir idioma (cookie); si no, el widget usa el idioma del país del negocio.
 - Tras cambiar textos: `python manage.py makemessages -l en -l es_MX -l es_AR --ignore=.venv --ignore=tests`, traducir `locale/*/LC_MESSAGES/django.po` y `python manage.py compilemessages` (los `.mo` se versionan).
+
+## Cuenta, recuperación de contraseña y plantillas de mensajes
+
+- Gestión → **Mi empresa** (`/gestion/empresa/`): datos públicos del negocio (descripción, contacto, web, Instagram) y reglas de reserva. **Mi cuenta** (`/gestion/cuenta/`): datos del usuario y cambio de contraseña.
+- Login con "¿Olvidaste tu contraseña?" (`/gestion/password/reset/`): enlace de un solo uso válido `PASSWORD_RESET_TIMEOUT` segundos, limitado a 5 solicitudes/hora por IP y por email, sin revelar si la cuenta existe. Cada cambio de contraseña envía un aviso de seguridad.
+- Email por variables de entorno (`EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`/`EMAIL_USE_SSL`, `DEFAULT_FROM_EMAIL`, `SUPPORT_EMAIL`). Ver `.env.example`.
+- Plantillas en el admin (**Message templates**): por mensaje (`PASSWORD_RESET`, `PASSWORD_CHANGED`, `WELCOME`), canal (`EMAIL`, `WHATSAPP`), país e idioma. Resolución: país+idioma → país → idioma → por defecto; si se borra la de por defecto se usa la incorporada en `booking/services/message_defaults.py`. Sintaxis de plantillas Django, con vista previa en el admin. El HTML se envuelve en `templates/emails/layout.html`.

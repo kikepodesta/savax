@@ -139,6 +139,12 @@ class Company(models.Model):
     timezone = models.CharField(max_length=64, default="Europe/Madrid")
     no_show_threshold = models.PositiveIntegerField(default=2)
     min_advance_booking_mins = models.PositiveIntegerField(default=60)
+    description = models.TextField(_("Descripción"), blank=True)
+    contact_email = models.EmailField(_("Email de contacto"), blank=True)
+    contact_phone = models.CharField(_("Teléfono de contacto"), max_length=20, blank=True)
+    address = models.CharField(_("Dirección"), max_length=255, blank=True)
+    website = models.URLField(_("Web"), blank=True)
+    instagram = models.CharField(_("Instagram"), max_length=60, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -342,3 +348,59 @@ class PaymentProvider(models.Model):
     @property
     def charges_enabled(self) -> bool:
         return bool(self.extra_data.get("charges_enabled"))
+
+
+class MessageChannel(models.TextChoices):
+    EMAIL = "EMAIL", "Email"
+    WHATSAPP = "WHATSAPP", "WhatsApp"
+
+
+class MessageKey(models.TextChoices):
+    PASSWORD_RESET = "PASSWORD_RESET", _("Recuperar contraseña")
+    PASSWORD_CHANGED = "PASSWORD_CHANGED", _("Contraseña cambiada")
+    WELCOME = "WELCOME", _("Bienvenida al registrarse")
+
+
+class MessageTemplate(models.Model):
+    """Admin-editable message copy. Resolution: country+language -> country -> language -> default (blank)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    key = models.CharField(_("Mensaje"), max_length=40, choices=MessageKey.choices)
+    channel = models.CharField(_("Canal"), max_length=10, choices=MessageChannel.choices, default=MessageChannel.EMAIL)
+    country = models.CharField(
+        _("País"), max_length=2, choices=Country.choices, blank=True, help_text=_("Vacío = plantilla por defecto.")
+    )
+    language = models.CharField(
+        _("Idioma"), max_length=10, choices=settings.LANGUAGES, blank=True, help_text=_("Vacío = cualquier idioma.")
+    )
+    subject = models.CharField(_("Asunto"), max_length=200, blank=True)
+    preheader = models.CharField(
+        _("Preencabezado"),
+        max_length=200,
+        blank=True,
+        help_text=_("Texto corto que ven los clientes de correo junto al asunto."),
+    )
+    body_html = models.TextField(_("Cuerpo HTML"), blank=True)
+    body_text = models.TextField(_("Cuerpo texto"), help_text=_("Versión texto plano (email) o mensaje de WhatsApp."))
+    whatsapp_template_name = models.CharField(
+        _("Plantilla de WhatsApp (Meta)"),
+        max_length=120,
+        blank=True,
+        help_text=_("Nombre de la plantilla aprobada en Meta."),
+    )
+    is_active = models.BooleanField(_("Activa"), default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "message_template"
+        ordering = ("key", "channel", "country", "language")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["key", "channel", "country", "language"], name="uniq_message_template_scope"
+            )
+        ]
+        verbose_name = _("plantilla de mensaje")
+        verbose_name_plural = _("plantillas de mensajes")
+
+    def __str__(self):
+        return f"{self.get_key_display()} · {self.channel} · {self.country or 'default'} · {self.language or '*'}"

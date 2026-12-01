@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load static i18n %}
+{% block body_class %}auth-page{% endblock %}
+{% block layout %}
+<div class="auth-bg" aria-hidden="true"></div>
+<header class="auth-top">
+<a class="logo" href="/" title="{% translate 'Volver a SAVAX' %}"><img src="{% static 'img/savax_logo.svg' %}" alt="SAVAX"></a>
+<div class="row">{% include "_language.html" %}<a class="btn small secondary" href="/">{% include "_icon.html" with name="arrow-left" size=16 %} {% translate "Volver" %}</a></div>
+</header>
+<main class="auth-wrap"><div class="card auth-card">
+{% include "_messages.html" %}
+{% block content %}{% endblock %}
+</div></main>
+{% endblock %}

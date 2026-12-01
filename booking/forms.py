@@ -1,11 +1,12 @@
 from decimal import Decimal, InvalidOperation
 
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm
 from django.utils.translation import gettext_lazy as _
 
 from booking.models import TimeRange
 from booking.services.vertical_rules import allowed_policies
-from core.models import BaseRule, Modality, PaymentPolicy, ScheduleException, Service, Worker
+from core.models import BaseRule, Company, CustomUser, Modality, PaymentPolicy, ScheduleException, Service, Worker
 
 RESERVED_SLUGS = {"b", "panel", "gestion", "api", "admin", "static", "i18n", "healthz"}
 PROHIBITED_KEYWORDS = ("sexual", "erótico", "erotico", "escort", "adult", "cura garantizada", "garantizado 100%")
@@ -259,3 +260,115 @@ class SignupForm(forms.Form):
         if CustomUser.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError(_("Ya existe una cuenta con este email."))
         return email
+
+
+class CompanyProfileForm(forms.ModelForm):
+    class Meta:
+        model = Company
+        fields = [
+            "business_name",
+            "vertical_type",
+            "timezone",
+            "description",
+            "contact_email",
+            "contact_phone",
+            "address",
+            "website",
+            "instagram",
+            "min_advance_booking_mins",
+            "no_show_threshold",
+        ]
+        labels = {
+            "business_name": _("Nombre del negocio"),
+            "vertical_type": _("Sector"),
+            "timezone": _("Zona horaria"),
+            "min_advance_booking_mins": _("Antelación mínima para reservar (min)"),
+            "no_show_threshold": _("Ausencias para exigir pago por adelantado"),
+        }
+        help_texts = {
+            "description": _("Se muestra en tu página de reservas."),
+            "instagram": _("Tu usuario, sin @."),
+        }
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        country = self.instance.country_config
+        self.fields["timezone"] = forms.ChoiceField(
+            label=_("Zona horaria"), choices=[(tz, tz.replace("_", " ")) for tz in country.timezones]
+        )
+        self.fields["min_advance_booking_mins"].min_value = 0
+        self.fields["no_show_threshold"].min_value = 1
+
+    def clean_contact_phone(self):
+        from booking.services.exceptions import InvalidPhoneError
+        from booking.services.phone import normalize_phone
+
+        raw = self.cleaned_data.get("contact_phone", "").strip()
+        if not raw:
+            return ""
+        try:
+            return normalize_phone(raw, self.instance.country_config.phone_region)
+        except InvalidPhoneError as exc:
+            raise forms.ValidationError(_("Teléfono no válido.")) from exc
+
+    def clean_instagram(self):
+        value = self.cleaned_data.get("instagram", "").strip()
+        for prefix in ("https://", "http://", "www.", "instagram.com/", "@"):
+            value = value.removeprefix(prefix)
+        return value.strip("/")
+
+
+class AccountForm(forms.ModelForm):
+    class Meta:
+        model = CustomUser
+        fields = ["first_name", "last_name", "email"]
+        labels = {"first_name": _("Nombre"), "last_name": _("Apellidos"), "email": _("Email de acceso")}
+
+    def clean_email(self):
+        from core.models import CustomUser
+
+        email = self.cleaned_data["email"].lower()
+        if CustomUser.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(_("Ya existe una cuenta con este email."))
+        return email
+
+
+class EmailAuthenticationForm(AuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = _("Email")
+        self.fields["username"].widget.attrs.update({"autocomplete": "email", "placeholder": _("tu@negocio.com")})
+        self.fields["password"].widget.attrs.update({"placeholder": "••••••••"})
+
+
+class TemplatedPasswordResetForm(PasswordResetForm):
+    """Sends the reset link through the admin-editable MessageTemplate (per country/language)."""
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, **kwargs):
+        from django.conf import settings
+        from django.urls import reverse
+        from django.utils import translation
+
+        from booking.services.messaging import send_email
+        from core.models import MessageKey, Worker
+
+        user = context["user"]
+        worker = Worker.objects.select_related("company").filter(user=user, is_active=True).first()
+        company = worker.company if worker else None
+        url = settings.SITE_URL + reverse(
+            "panel:password_reset_confirm", kwargs={"uidb64": context["uid"], "token": context["token"]}
+        )
+        send_email(
+            MessageKey.PASSWORD_RESET,
+            to_email,
+            country=company.country if company else "",
+            language=translation.get_language() or "",
+            context={
+                "user_name": user.first_name or user.email,
+                "business_name": company.business_name if company else "",
+                "action_url": url,
+                "valid_hours": max(1, settings.PASSWORD_RESET_TIMEOUT // 3600),
+            },
+            log_company=company,
+        )

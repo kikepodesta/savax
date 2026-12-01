@@ -94,3 +94,30 @@ footer.site{border-top:1px solid var(--line);margin-top:3rem;padding:2rem 1.25re
 .ec .ec-button{background:#fff;color:var(--navy);border-color:var(--line)}.ec .ec-button:disabled{color:var(--muted);opacity:.6}
 .ec .ec-button.ec-active,.ec .ec-button:active{background:var(--blue);color:#fff;border-color:var(--blue)}
 .ec .ec-today{background-color:#f3f9fe !important}.ec .ec-event-title{white-space:normal}
+
+/* auth screens */
+body.auth-page{background:linear-gradient(180deg,#fff 0%,var(--bg-2) 100%);min-height:100vh}
+.auth-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:url("../img/savax_iso.svg") no-repeat;background-size:min(78vw,760px);background-position:right -12vw bottom -14vh;opacity:.07;filter:saturate(1.2)}
+.auth-bg:before{content:"";position:absolute;width:520px;height:520px;left:-160px;top:-160px;border-radius:50%;background:radial-gradient(circle,rgba(107,249,246,.35),transparent 65%)}
+.auth-top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:1.2rem clamp(1rem,4vw,2.6rem)}
+.auth-top .logo img{height:30px;display:block}.auth-top .row{gap:.6rem}
+body.auth-page .auth-wrap{position:relative;z-index:1;min-height:calc(100vh - 90px);padding:1rem 1rem 3rem}
+.auth-card{max-width:440px;padding:2.2rem 2rem;border-radius:20px;box-shadow:0 20px 60px -24px rgba(11,37,69,.25);backdrop-filter:blur(6px);background:rgba(255,255,255,.94)}
+.auth-card h2{margin:.2rem 0 .3rem;font-size:1.55rem}.auth-card .sub{color:var(--muted);margin:0 0 1.3rem}
+.auth-card .badge-ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--bg-2);color:var(--blue);margin-bottom:.9rem}
+.auth-links{display:flex;justify-content:space-between;align-items:center;font-size:.88rem;margin:-.2rem 0 1rem}
+.auth-foot{text-align:center;color:var(--muted);font-size:.9rem;margin:1.2rem 0 0}
+/* settings screens */
+.settings{display:grid;grid-template-columns:220px 1fr;gap:1.4rem;align-items:start}
+.settings nav{position:sticky;top:1rem;display:flex;flex-direction:column;gap:.2rem}
+.settings nav a{display:flex;gap:.6rem;align-items:center;padding:.55rem .75rem;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:500}
+.settings nav a.active,.settings nav a:hover{background:#fff;color:var(--blue);box-shadow:var(--shadow)}
+.settings .card h3{margin-top:0}.settings .card .lead{color:var(--muted);margin:-.3rem 0 1.2rem}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 1.1rem}.form-grid .full{grid-column:1/-1}.form-grid p{margin:.55rem 0}
+.form-actions{display:flex;justify-content:flex-end;gap:.6rem;border-top:1px solid var(--line);margin:1.2rem -1.4rem -1.4rem;padding:1rem 1.4rem;background:var(--bg-2);border-radius:0 0 var(--radius) var(--radius)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;font-size:.92rem}.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.avatar{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:700;font-size:1.3rem}
+.side .account{display:flex;gap:.6rem;align-items:center;padding:.5rem .7rem;border-radius:10px;text-decoration:none;color:var(--navy)}
+.side .account:hover,.side .account.active{background:var(--bg-2)}.side .account .avatar{width:32px;height:32px;font-size:.85rem}
+.side .account small{display:block;color:var(--muted);font-size:.78rem;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:860px){.settings{grid-template-columns:1fr}.settings nav{position:static;flex-direction:row;overflow:auto}.form-grid{grid-template-columns:1fr}}
