@@ -171,6 +171,11 @@ PLATFORM_FEE_BPS = int(os.environ.get("PLATFORM_FEE_BPS", "200"))
 # Dev-only: lets the checkout simulate a successful payment when no Stripe keys are configured.
 STRIPE_DEV_SIMULATION = DEBUG and not STRIPE_SECRET_KEY
 
+MERCADOPAGO_CLIENT_ID = os.environ.get("MERCADOPAGO_CLIENT_ID", "")
+MERCADOPAGO_CLIENT_SECRET = os.environ.get("MERCADOPAGO_CLIENT_SECRET", "")
+MERCADOPAGO_WEBHOOK_SECRET = os.environ.get("MERCADOPAGO_WEBHOOK_SECRET", "")
+MERCADOPAGO_DEV_SIMULATION = DEBUG and not MERCADOPAGO_CLIENT_ID
+
 # --- JWT (Django Ninja API) ---
 NINJA_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),

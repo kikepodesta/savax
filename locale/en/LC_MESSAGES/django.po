@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:51+0100\n"
+"POT-Creation-Date: 2026-12-01 12:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -486,17 +486,29 @@ msgstr "The temporary hold has expired."
 msgid "Error con el proveedor de pagos."
 msgstr "Payment provider error."
 
-#: booking/services/payments.py:193
-msgid "Stripe no está disponible para negocios en este país."
-msgstr "Stripe is not available for businesses in this country."
+#: booking/services/mercadopago.py:147
+msgid "Mercado Pago no admite preautorización en SAVAX."
+msgstr "Mercado Pago does not support pre-authorization in SAVAX."
 
-#: booking/services/payments.py:258
+#: booking/services/mercadopago.py:161
+msgid "Mercado Pago no está disponible para negocios en este país."
+msgstr "Mercado Pago is not available for businesses in this country."
+
+#: booking/services/mercadopago.py:169 booking/services/mercadopago.py:171
+msgid "El enlace de autorización no es válido o ha caducado."
+msgstr "The authorization link is invalid or has expired."
+
+#: booking/services/mercadopago.py:217 booking/services/payments.py:264
 msgid "Esta cita no tiene un pago pendiente."
 msgstr "This appointment has no pending payment."
 
-#: booking/services/payments.py:263
+#: booking/services/mercadopago.py:222 booking/services/payments.py:269
 msgid "Esta reserva no requiere pago."
 msgstr "This booking does not require payment."
+
+#: booking/services/payments.py:199
+msgid "Stripe no está disponible para negocios en este país."
+msgstr "Stripe is not available for businesses in this country."
 
 #: booking/services/vertical_rules.py:8
 msgid ""
@@ -585,68 +597,76 @@ msgstr ""
 msgid "Pago reembolsado"
 msgstr "Payment refunded"
 
-#: booking/views_panel.py:48
+#: booking/views_panel.py:50
 msgid "Tu usuario no está asociado a ningún negocio."
 msgstr "Your user is not linked to any business."
 
-#: booking/views_panel.py:75
+#: booking/views_panel.py:77
 msgid "Cuenta creada. Configura tus horarios y servicios."
 msgstr "Account created. Set up your hours and services."
 
-#: booking/views_panel.py:126
+#: booking/views_panel.py:128
 msgid "Rango no válido"
 msgstr "Invalid range"
 
-#: booking/views_panel.py:208
+#: booking/views_panel.py:210
 msgid "Cita creada."
 msgstr "Appointment created."
 
-#: booking/views_panel.py:235
+#: booking/views_panel.py:237
 msgid "Cita completada."
 msgstr "Appointment completed."
 
-#: booking/views_panel.py:236
+#: booking/views_panel.py:238
 msgid "Marcada como no-show."
 msgstr "Marked as no-show."
 
-#: booking/views_panel.py:237
+#: booking/views_panel.py:239
 msgid "Cita cancelada y cliente notificado."
 msgstr "Appointment cancelled and client notified."
 
-#: booking/views_panel.py:262
+#: booking/views_panel.py:264
 msgid "Servicio guardado."
 msgstr "Service saved."
 
-#: booking/views_panel.py:274
+#: booking/views_panel.py:276
 msgid "El servicio tiene citas: se ha desactivado en lugar de eliminarse."
 msgstr ""
 "The service has appointments: it has been deactivated instead of deleted."
 
-#: booking/views_panel.py:277
+#: booking/views_panel.py:279
 msgid "Servicio eliminado."
 msgstr "Service deleted."
 
-#: booking/views_panel.py:286
+#: booking/views_panel.py:288
 msgid "Horario añadido."
 msgstr "Hours added."
 
-#: booking/views_panel.py:304
+#: booking/views_panel.py:306
 msgid "Excepción añadida."
 msgstr "Exception added."
 
-#: booking/views_public.py:106 booking/views_public.py:206
+#: booking/views_panel.py:389
+msgid "No se completó la autorización de Mercado Pago."
+msgstr "Mercado Pago authorization was not completed."
+
+#: booking/views_panel.py:396
+msgid "Cuenta de Mercado Pago conectada."
+msgstr "Mercado Pago account connected."
+
+#: booking/views_public.py:107 booking/views_public.py:207
 msgid "¡Reserva confirmada!"
 msgstr "Booking confirmed!"
 
-#: booking/views_public.py:171
+#: booking/views_public.py:172
 msgid "Tu cita ha sido cancelada."
 msgstr "Your appointment has been cancelled."
 
-#: booking/views_public.py:184
+#: booking/views_public.py:185
 msgid "Horario no válido"
 msgstr "Invalid time"
 
-#: booking/views_public.py:186
+#: booking/views_public.py:187
 msgid "Tu cita se ha cambiado correctamente."
 msgstr "Your appointment has been rescheduled."
 
@@ -1128,18 +1148,35 @@ msgstr "Don't have an account?"
 msgid "Regístrate gratis"
 msgstr "Sign up for free"
 
-#: templates/panel/payments.html:6
-#, python-format
+#: templates/panel/payments.html:7
+msgid "Conectada"
+msgstr "Connected"
+
+#: templates/panel/payments.html:7
 msgid ""
-"En %(country)s los cobros online se harán con Mercado Pago. Estamos "
-"terminando la integración: mientras tanto puedes recibir reservas sin pago "
-"online."
+"Tus clientes pagan con Mercado Pago (tarjeta, saldo o efectivo) y el dinero "
+"va a tu cuenta."
 msgstr ""
-"In %(country)s online payments will be processed with Mercado Pago. We are "
-"finishing the integration: in the meantime you can receive bookings without "
-"online payment."
+"Your clients pay with Mercado Pago (card, balance or cash) and the money "
+"goes to your account."
+
+#: templates/panel/payments.html:8
+msgid "Volver a conectar"
+msgstr "Reconnect"
 
 #: templates/panel/payments.html:10
+msgid ""
+"Conecta tu cuenta de Mercado Pago para cobrar señales y pagos por "
+"adelantado. Los fondos van directamente a tu cuenta."
+msgstr ""
+"Connect your Mercado Pago account to collect deposits and prepayments. Funds"
+" go straight to your account."
+
+#: templates/panel/payments.html:11
+msgid "Conectar con Mercado Pago"
+msgstr "Connect with Mercado Pago"
+
+#: templates/panel/payments.html:19
 msgid ""
 "Conecta tu cuenta de Stripe para cobrar depósitos, pagos por adelantado y "
 "garantías (SAVAX Secure). Los fondos van directamente a tu cuenta."
@@ -1147,48 +1184,48 @@ msgstr ""
 "Connect your Stripe account to collect deposits, prepayments and guarantees "
 "(SAVAX Secure). Funds go straight to your account."
 
-#: templates/panel/payments.html:11
+#: templates/panel/payments.html:20
 msgid "Conectar con Stripe"
 msgstr "Connect with Stripe"
 
-#: templates/panel/payments.html:13
+#: templates/panel/payments.html:22
 msgid "Cuenta"
 msgstr "Account"
 
-#: templates/panel/payments.html:15
+#: templates/panel/payments.html:24
 msgid "Datos enviados"
 msgstr "Details submitted"
 
-#: templates/panel/payments.html:15 templates/panel/payments.html:16
-#: templates/panel/payments.html:17
+#: templates/panel/payments.html:24 templates/panel/payments.html:25
+#: templates/panel/payments.html:26
 msgid "Sí"
 msgstr "Yes"
 
-#: templates/panel/payments.html:15
+#: templates/panel/payments.html:24
 msgid "Pendiente"
 msgstr "Pending"
 
-#: templates/panel/payments.html:16
+#: templates/panel/payments.html:25
 msgid "Cobros habilitados"
 msgstr "Charges enabled"
 
-#: templates/panel/payments.html:16 templates/panel/payments.html:17
+#: templates/panel/payments.html:25 templates/panel/payments.html:26
 msgid "No"
 msgstr "No"
 
-#: templates/panel/payments.html:17
+#: templates/panel/payments.html:26
 msgid "Transferencias habilitadas"
 msgstr "Payouts enabled"
 
-#: templates/panel/payments.html:20
+#: templates/panel/payments.html:29
 msgid "Completar alta en Stripe"
 msgstr "Finish Stripe onboarding"
 
-#: templates/panel/payments.html:21
+#: templates/panel/payments.html:30
 msgid "Actualizar estado"
 msgstr "Refresh status"
 
-#: templates/panel/payments.html:23
+#: templates/panel/payments.html:32
 msgid ""
 "Mientras los cobros no estén habilitados, los servicios que requieren pago "
 "no pueden reservarse online."
@@ -1760,11 +1797,11 @@ msgstr "Continue to payment"
 
 #: templates/public/pay.html:15
 msgid ""
-"Modo desarrollo: Stripe no está configurado. Simula el pago para probar el "
-"flujo."
+"Modo desarrollo: la pasarela de pago no está configurada. Simula el pago "
+"para probar el flujo."
 msgstr ""
-"Development mode: Stripe is not configured. Simulate the payment to test the"
-" flow."
+"Development mode: the payment gateway is not configured. Simulate the "
+"payment to test the flow."
 
 #: templates/public/pay.html:16
 msgid "Simular pago correcto"
@@ -1821,3 +1858,13 @@ msgstr "You're on the list!"
 #, python-format
 msgid "Te avisaremos si se libera un hueco para %(service)s."
 msgstr "We will let you know if a slot opens up for %(service)s."
+
+#, python-format
+#~ msgid ""
+#~ "En %(country)s los cobros online se harán con Mercado Pago. Estamos "
+#~ "terminando la integración: mientras tanto puedes recibir reservas sin pago "
+#~ "online."
+#~ msgstr ""
+#~ "In %(country)s online payments will be processed with Mercado Pago. We are "
+#~ "finishing the integration: in the meantime you can receive bookings without "
+#~ "online payment."

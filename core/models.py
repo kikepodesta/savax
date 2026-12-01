@@ -66,6 +66,7 @@ class PackageStatus(models.TextChoices):
 
 class ProviderType(models.TextChoices):
     STRIPE_CONNECT = "STRIPE_CONNECT", "Stripe Connect"
+    MERCADO_PAGO = "MERCADO_PAGO", "Mercado Pago"
     OTHER = "OTHER", "Other"
 
 

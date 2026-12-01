@@ -29,4 +29,6 @@ urlpatterns = [
     path("payments/", v.payments, name="payments"),
     path("payments/onboard/", v.payments_onboard, name="payments_onboard"),
     path("payments/refresh/", v.payments_refresh, name="payments_refresh"),
+    path("payments/mercadopago/connect/", v.mercadopago_connect, name="mercadopago_connect"),
+    path("payments/mercadopago/callback/", v.mercadopago_callback, name="mercadopago_callback"),
 ]

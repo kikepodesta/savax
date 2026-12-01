@@ -110,7 +110,7 @@ Follow these exact models, fields, types, and enums:
 
 ### Domain 4: Financial & AI Communications
 * **`PaymentProvider`** (`db_table = "payment_provider"`)
-  * `id` (UUID, PK), `company_id` (FK -> `Company`), `provider_type` (ENUM: `STRIPE_CONNECT`, `OTHER`)
+  * `id` (UUID, PK), `company_id` (FK -> `Company`), `provider_type` (ENUM: `STRIPE_CONNECT`, `MERCADO_PAGO`, `OTHER`)
   * `credentials` (Fernet-encrypted JSON field), `extra_data` (JSONB, default=dict)
 * **`Transaction`** (`db_table = "transaction"`)
   * `id` (UUID, PK), `company_id` (FK -> `Company`), `appointment_id` (FK -> `Appointment`, nullable), `package_id` (FK -> `Package`, nullable)

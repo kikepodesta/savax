@@ -8,6 +8,7 @@ from ninja_jwt.authentication import JWTAuth
 from booking.models import Appointment, AppointmentStatus, BookingChannel
 from booking.services import AvailabilityEngine, BookingRequest, BookingService, PaymentService, WaitlistService
 from booking.services.exceptions import BookingError, SlotUnavailableError
+from booking.services.mercadopago import MercadoPagoService, MercadoPagoSignatureError
 from booking.services.notifications import manage_url, pay_url
 from booking.services.payments import WebhookSignatureError
 from core.models import Company, Service, Worker
@@ -109,6 +110,19 @@ def panel_appointments(request, start: datetime, end: datetime):
     if worker is None:
         return []
     return Appointment.objects.filter(company_id=worker.company_id, start_at__gte=start, start_at__lt=end)
+
+
+@webhooks.post("/mercadopago", response={200: dict, 401: ErrorOut})
+def mercadopago_webhook(request):
+    data_id = request.GET.get("data.id") or request.GET.get("id") or ""
+    topic = request.GET.get("type") or request.GET.get("topic") or ""
+    try:
+        result = MercadoPagoService().handle_webhook(
+            topic, data_id, request.headers.get("x-signature", ""), request.headers.get("x-request-id", "")
+        )
+    except MercadoPagoSignatureError as exc:
+        return 401, {"detail": str(exc)}
+    return 200, {"result": result}
 
 
 @webhooks.post("/stripe", response={200: dict, 400: ErrorOut})
