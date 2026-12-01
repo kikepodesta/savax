@@ -1,13 +1,13 @@
-{% extends "public/_base.html" %}
+{% extends "public/_base.html" %}{% load i18n %}
 {% block body %}
-<p><a href="{% url 'public:manage' appt.cancellation_token %}">← Volver</a></p>
-<h2>Cambiar hora · {{ appt.service.name }}</h2>
+<p><a href="{% url 'public:manage' appt.cancellation_token %}">← {% translate "Volver" %}</a></p>
+<h2>{% translate "Cambiar hora" %} · {{ appt.service.name }}</h2>
 <div class="days">{% for d in days %}<a class="{% if d == target %}active{% endif %}" href="?date={{ d|date:'Y-m-d' }}">{{ d|date:"D j M" }}</a>{% endfor %}</div>
 <div class="card">
 {% if slots %}
 <form method="post" class="slots">{% csrf_token %}
 {% for slot in slots %}<button class="secondary" name="start" value="{{ slot.start_at.isoformat }}">{{ slot.start_at|time:"H:i" }}</button>{% endfor %}
 </form>
-{% else %}<p>No hay huecos este día.</p>{% endif %}
+{% else %}<p>{% translate "No hay huecos este día." %}</p>{% endif %}
 </div>
 {% endblock %}

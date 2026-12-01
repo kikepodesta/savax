@@ -1,17 +1,25 @@
-{% load static %}<!doctype html>
-<html lang="es">
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}SAVAX{% endblock %}</title>
+<title>{% block title %}SAVAX · {% translate "Tu negocio, siempre abierto" %}{% endblock %}</title>
+<meta name="description" content="{% block description %}{% translate 'Reservas online, cobros protegidos y agenda para profesionales y pequeños negocios.' %}{% endblock %}">
+<link rel="icon" href="{% static 'img/savax_iso.svg' %}" type="image/svg+xml">
 <link rel="stylesheet" href="{% static 'css/savax.css' %}">
 {% block head %}{% endblock %}
 </head>
-<body>
-<header class="top">{% block header %}<a class="brand" href="/">SAVAX</a>{% endblock %}</header>
+<body class="{% block body_class %}{% endblock %}">
+{% block layout %}
+<header class="nav"><div class="nav-in">
+{% block header %}<a class="logo" href="/"><img src="{% static 'img/savax_logo.svg' %}" alt="SAVAX"></a>
+<nav class="links"><a href="/#funciones">{% translate "Funciones" %}</a><a href="/#planes">{% translate "Planes" %}</a><a href="/#faq">FAQ</a>{% include "_language.html" %}<a href="{% url 'panel:login' %}">{% translate "Iniciar sesión" %}</a><a class="btn small" href="{% url 'panel:signup' %}">{% translate "Empezar gratis" %}</a></nav>{% endblock %}
+</div></header>
 <main class="{% block main_class %}{% endblock %}">
-{% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+{% include "_messages.html" %}
 {% block content %}{% endblock %}
 </main>
+{% block footer %}{% endblock %}
+{% endblock %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -5,15 +5,22 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from .fields import EncryptedJSONField
 
 
 class VerticalType(models.TextChoices):
-    WELLNESS = "WELLNESS", "Wellness"
-    SPIRITUAL = "SPIRITUAL", "Spiritual"
-    BEAUTY = "BEAUTY", "Beauty"
-    PROFESSIONAL = "PROFESSIONAL", "Professional"
+    WELLNESS = "WELLNESS", _("Bienestar")
+    SPIRITUAL = "SPIRITUAL", _("Espiritual")
+    BEAUTY = "BEAUTY", _("Belleza")
+    PROFESSIONAL = "PROFESSIONAL", _("Servicios profesionales")
+
+
+class Country(models.TextChoices):
+    ES = "ES", _("España")
+    MX = "MX", _("México")
+    AR = "AR", _("Argentina")
 
 
 class SubscriptionStatus(models.TextChoices):
@@ -39,16 +46,16 @@ class ToolType(models.TextChoices):
 
 
 class PaymentPolicy(models.TextChoices):
-    FREE = "FREE", "Gratis"
-    DEPOSIT = "DEPOSIT", "Depósito"
-    FULL_PREPAY = "FULL_PREPAY", "Prepago completo"
-    AUTH_CAPTURE = "AUTH_CAPTURE", "SAVAX Secure (preautorización)"
+    FREE = "FREE", _("Gratis")
+    DEPOSIT = "DEPOSIT", _("Depósito")
+    FULL_PREPAY = "FULL_PREPAY", _("Prepago completo")
+    AUTH_CAPTURE = "AUTH_CAPTURE", _("SAVAX Secure (preautorización)")
 
 
 class Modality(models.TextChoices):
-    IN_PERSON = "IN_PERSON", "Presencial"
-    ONLINE = "ONLINE", "Online"
-    PHONE = "PHONE", "Teléfono"
+    IN_PERSON = "IN_PERSON", _("Presencial")
+    ONLINE = "ONLINE", _("Online")
+    PHONE = "PHONE", _("Teléfono")
 
 
 class PackageStatus(models.TextChoices):
@@ -127,6 +134,7 @@ class Company(models.Model):
     forward_fallback_phone = models.CharField(max_length=20, null=True, blank=True)
     whatsapp_business_id = models.CharField(max_length=64, null=True, blank=True)
     external_calendar_sync = models.JSONField(default=dict, blank=True)
+    country = models.CharField(max_length=2, choices=Country.choices, default=Country.ES)
     timezone = models.CharField(max_length=64, default="Europe/Madrid")
     no_show_threshold = models.PositiveIntegerField(default=2)
     min_advance_booking_mins = models.PositiveIntegerField(default=60)
@@ -143,6 +151,20 @@ class Company(models.Model):
     @property
     def is_spiritual(self) -> bool:
         return self.vertical_type == VerticalType.SPIRITUAL
+
+    @property
+    def country_config(self):
+        from core.countries import get_country
+
+        return get_country(self.country)
+
+    @property
+    def currency(self) -> str:
+        return self.country_config.currency
+
+    @property
+    def language(self) -> str:
+        return self.country_config.language
 
 
 class Worker(models.Model):

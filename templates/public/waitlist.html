@@ -1,8 +1,8 @@
-{% extends "public/_base.html" %}
+{% extends "public/_base.html" %}{% load i18n %}
 {% block body %}
 <div class="card">
-<h2 style="margin-top:0">Lista de espera · {{ service.name }}</h2>
-<p class="muted">Si se libera un hueco te avisaremos y lo reservaremos para ti durante 15 minutos.</p>
-<form method="post">{% csrf_token %}{% include "_form.html" %}<button type="submit">Apuntarme</button></form>
+<h2>{% translate "Lista de espera" %} · {{ service.name }}</h2>
+<p class="muted">{% translate "Si se libera un hueco te avisaremos y lo reservaremos para ti durante 15 minutos." %}</p>
+<form method="post">{% csrf_token %}{% include "_form.html" %}<button type="submit" style="width:100%">{% translate "Apuntarme" %}</button></form>
 </div>
 {% endblock %}

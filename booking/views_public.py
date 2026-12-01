@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from booking.forms import BookingForm, CheckoutForm, WaitlistForm
@@ -14,6 +15,7 @@ from booking.services.exceptions import BookingError
 from booking.services.payments import get_active_provider
 from booking.services.vertical_rules import SPIRITUAL_DISCLAIMER, amount_due, requires_disclaimer
 from booking.utils import client_ip, date_strip, local_today, parse_date
+from core.middleware import activate_company_language
 from core.models import Company, PaymentPolicy, Service, Worker
 
 
@@ -21,24 +23,28 @@ def home(request):
     return render(request, "public/home.html")
 
 
-def _company(slug):
-    return get_object_or_404(Company, slug=slug)
+def _company(request, slug):
+    company = get_object_or_404(Company, slug=slug)
+    activate_company_language(request, company)
+    return company
 
 
-def _appointment(token):
-    return get_object_or_404(
+def _appointment(request, token):
+    appt = get_object_or_404(
         Appointment.objects.select_related("company", "service", "client", "worker"), cancellation_token=token
     )
+    activate_company_language(request, appt.company)
+    return appt
 
 
 def company_home(request, slug):
-    company = _company(slug)
+    company = _company(request, slug)
     services = Service.objects.filter(company_id=company.id, is_active=True)
     return render(request, "public/company.html", {"company": company, "services": services})
 
 
 def service_slots(request, slug, service_id):
-    company = _company(slug)
+    company = _company(request, slug)
     service = get_object_or_404(Service, company_id=company.id, id=service_id, is_active=True)
     today = local_today(company.timezone)
     target = max(parse_date(request.GET.get("date"), today), today)
@@ -63,7 +69,7 @@ def service_slots(request, slug, service_id):
 
 
 def book(request, slug, service_id):
-    company = _company(slug)
+    company = _company(request, slug)
     service = get_object_or_404(Service, company_id=company.id, id=service_id, is_active=True)
     try:
         start_at = datetime.fromisoformat(request.GET.get("start", ""))
@@ -97,7 +103,7 @@ def book(request, slug, service_id):
             appt = result.appointment
             if result.payment_required:
                 return redirect("public:pay", token=appt.cancellation_token)
-            messages.success(request, "¡Reserva confirmada!")
+            messages.success(request, _("¡Reserva confirmada!"))
             return redirect("public:manage", token=appt.cancellation_token)
     return render(
         request,
@@ -107,7 +113,7 @@ def book(request, slug, service_id):
 
 
 def waitlist(request, slug):
-    company = _company(slug)
+    company = _company(request, slug)
     service = get_object_or_404(Service, company_id=company.id, id=request.GET.get("service"), is_active=True)
     initial = {"desired_date": parse_date(request.GET.get("date"), local_today(company.timezone))}
     form = WaitlistForm(request.POST or None, initial=initial)
@@ -131,7 +137,7 @@ def waitlist(request, slug):
 
 
 def manage(request, token):
-    appt = _appointment(token)
+    appt = _appointment(request, token)
     svc = BookingService()
     active = appt.status in (AppointmentStatus.CONFIRMED, AppointmentStatus.HOLD)
     hold_alive = appt.status == AppointmentStatus.HOLD and appt.hold_expires_at > timezone.now()
@@ -154,7 +160,7 @@ def manage(request, token):
 
 
 def cancel(request, token):
-    appt = _appointment(token)
+    appt = _appointment(request, token)
     within = BookingService().is_within_cancel_window(appt)
     if request.method == "POST":
         try:
@@ -162,22 +168,22 @@ def cancel(request, token):
         except BookingError as exc:
             messages.error(request, str(exc))
         else:
-            messages.success(request, "Tu cita ha sido cancelada.")
+            messages.success(request, _("Tu cita ha sido cancelada."))
         return redirect("public:manage", token=token)
     return render(request, "public/cancel.html", {"appt": appt, "company": appt.company, "within_window": within})
 
 
 def reschedule(request, token):
-    appt = _appointment(token)
+    appt = _appointment(request, token)
     company = appt.company
     if request.method == "POST":
         try:
             new_start = datetime.fromisoformat(request.POST.get("start", ""))
             BookingService().reschedule(appt, new_start, by_client=True)
         except (ValueError, BookingError) as exc:
-            messages.error(request, str(exc) or "Horario no válido")
+            messages.error(request, str(exc) or _("Horario no válido"))
             return redirect("public:reschedule", token=token)
-        messages.success(request, "Tu cita se ha cambiado correctamente.")
+        messages.success(request, _("Tu cita se ha cambiado correctamente."))
         return redirect("public:manage", token=token)
     today = local_today(company.timezone)
     target = max(parse_date(request.GET.get("date"), today), today)
@@ -191,23 +197,28 @@ def reschedule(request, token):
 
 @require_POST
 def confirm_hold(request, token):
-    appt = _appointment(token)
+    appt = _appointment(request, token)
     try:
         BookingService().confirm_free_hold(appt)
     except BookingError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, "¡Reserva confirmada!")
+        messages.success(request, _("¡Reserva confirmada!"))
     return redirect("public:manage", token=token)
 
 
 def pay(request, token):
-    appt = _appointment(token)
+    appt = _appointment(request, token)
     company = appt.company
     if appt.status != AppointmentStatus.HOLD or appt.hold_expires_at <= timezone.now():
         return redirect("public:manage", token=token)
     disclaimer = requires_disclaimer(company)
-    form = CheckoutForm(request.POST or None, require_disclaimer=disclaimer, disclaimer_text=SPIRITUAL_DISCLAIMER)
+    form = CheckoutForm(
+        request.POST or None,
+        require_disclaimer=disclaimer,
+        disclaimer_text=SPIRITUAL_DISCLAIMER,
+        waiver_text=company.country_config.cancellation_waiver,
+    )
     checkout = None
     if request.method == "POST" and form.is_valid():
         try:
@@ -241,6 +252,6 @@ def pay(request, token):
 def pay_simulate(request, token):
     if not settings.STRIPE_DEV_SIMULATION:
         raise Http404
-    appt = _appointment(token)
+    appt = _appointment(request, token)
     PaymentService().simulate_success(appt)
     return redirect("public:manage", token=token)

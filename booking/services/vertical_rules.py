@@ -1,11 +1,11 @@
 """Payment-policy resolution and vertical risk isolation (Spec 01 §3.4, Spec 02 §4)."""
 
+from django.utils.translation import gettext_lazy as _
+
 from core.models import Client, Company, PaymentPolicy, Service
 
-SPIRITUAL_DISCLAIMER = (
-    "Servicio con fines exclusivamente de entretenimiento y desarrollo personal; "
-    "no se garantizan resultados. (Entertainment and personal development purposes only; "
-    "no guaranteed outcomes.)"
+SPIRITUAL_DISCLAIMER = _(
+    "Servicio con fines exclusivamente de entretenimiento y desarrollo personal; no se garantizan resultados."
 )
 
 UPFRONT_POLICIES = (PaymentPolicy.DEPOSIT, PaymentPolicy.FULL_PREPAY)

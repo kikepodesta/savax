@@ -105,4 +105,5 @@ The flow is idempotent: replays of the same event are no-ops once the `Transacti
 * `Company.no_show_threshold` (INTEGER, default `2`), `Company.min_advance_booking_mins` (INTEGER, default `60`).
 * `Service.required_tool` (FK -> `Tool`, nullable) — when set, bookings lock and occupy that tool.
 * `Client` is unique on `(company_id, phone_e164)`.
+* `Company.country` (ENUM: `ES`, `MX`, `AR`, default `ES`) — drives currency (`EUR`/`MXN`/`ARS`, copied to `Service.currency`), phone parsing region, default language (`es`/`es-mx`/`es-ar`), legal checkout texts and available payment providers (`core/countries.py`). Stripe Connect is offered in `ES` and `MX`; `AR` requires Mercado Pago.
 

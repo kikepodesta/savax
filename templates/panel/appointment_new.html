@@ -1,5 +1,6 @@
-{% extends "panel/_base.html" %}
+{% extends "panel/_base.html" %}{% load i18n %}
 {% block content %}
-<div class="card narrow"><h2 style="margin-top:0">Nueva cita manual</h2>
-<form method="post">{% csrf_token %}{% include "_form.html" %}<button>Crear</button></form></div>
+<p><a href="{% url 'panel:agenda' %}">← {% translate "Agenda" %}</a></p>
+<div class="card narrow"><h2>{% translate "Nueva cita" %}</h2>
+<form method="post">{% csrf_token %}{% include "_form.html" %}<button>{% translate "Crear cita" %}</button></form></div>
 {% endblock %}

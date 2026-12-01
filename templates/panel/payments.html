@@ -1,22 +1,27 @@
-{% extends "panel/_base.html" %}
+{% extends "panel/_base.html" %}{% load i18n %}
 {% block content %}
-<h2>Pagos · Stripe Connect</h2>
-<div class="card">
-{% if not provider %}
-<p>Conecta tu cuenta de Stripe para cobrar depósitos, pagos por adelantado y garantías (SAVAX Secure). Los fondos van directamente a tu cuenta.</p>
-<form method="post" action="{% url 'panel:payments_onboard' %}">{% csrf_token %}<button>Conectar con Stripe</button></form>
+<div class="page-head"><h2>{% translate "Pagos" %}</h2></div>
+{% if not request.company.country_config.stripe_supported %}
+<div class="card"><h3>Mercado Pago</h3>
+<p>{% blocktranslate with country=request.company.get_country_display %}En {{ country }} los cobros online se harán con Mercado Pago. Estamos terminando la integración: mientras tanto puedes recibir reservas sin pago online.{% endblocktranslate %}</p></div>
 {% else %}
-<p>Cuenta: <code>{{ provider.stripe_account_id }}</code></p>
+<div class="card"><h3>Stripe Connect</h3>
+{% if not provider %}
+<p>{% translate "Conecta tu cuenta de Stripe para cobrar depósitos, pagos por adelantado y garantías (SAVAX Secure). Los fondos van directamente a tu cuenta." %}</p>
+<form method="post" action="{% url 'panel:payments_onboard' %}">{% csrf_token %}<button>{% translate "Conectar con Stripe" %}</button></form>
+{% else %}
+<p>{% translate "Cuenta" %}: <code>{{ provider.stripe_account_id }}</code></p>
 <table>
-<tr><td>Datos enviados</td><td>{% if provider.extra_data.details_submitted %}<span class="badge CONFIRMED">Sí</span>{% else %}<span class="badge HOLD">Pendiente</span>{% endif %}</td></tr>
-<tr><td>Cobros habilitados</td><td>{% if provider.charges_enabled %}<span class="badge CONFIRMED">Sí</span>{% else %}<span class="badge HOLD">No</span>{% endif %}</td></tr>
-<tr><td>Transferencias habilitadas</td><td>{% if provider.extra_data.payouts_enabled %}<span class="badge CONFIRMED">Sí</span>{% else %}<span class="badge HOLD">No</span>{% endif %}</td></tr>
+<tr><td>{% translate "Datos enviados" %}</td><td>{% if provider.extra_data.details_submitted %}<span class="badge CONFIRMED">{% translate "Sí" %}</span>{% else %}<span class="badge HOLD">{% translate "Pendiente" %}</span>{% endif %}</td></tr>
+<tr><td>{% translate "Cobros habilitados" %}</td><td>{% if provider.charges_enabled %}<span class="badge CONFIRMED">{% translate "Sí" %}</span>{% else %}<span class="badge HOLD">{% translate "No" %}</span>{% endif %}</td></tr>
+<tr><td>{% translate "Transferencias habilitadas" %}</td><td>{% if provider.extra_data.payouts_enabled %}<span class="badge CONFIRMED">{% translate "Sí" %}</span>{% else %}<span class="badge HOLD">{% translate "No" %}</span>{% endif %}</td></tr>
 </table>
 <div class="row" style="margin-top:1rem">
-{% if not provider.charges_enabled %}<form method="post" action="{% url 'panel:payments_onboard' %}">{% csrf_token %}<button>Completar onboarding</button></form>{% endif %}
-<a class="btn secondary" href="{% url 'panel:payments_refresh' %}">Actualizar estado</a>
+{% if not provider.charges_enabled %}<form method="post" action="{% url 'panel:payments_onboard' %}">{% csrf_token %}<button>{% translate "Completar alta en Stripe" %}</button></form>{% endif %}
+<a class="btn secondary" href="{% url 'panel:payments_refresh' %}">{% translate "Actualizar estado" %}</a>
 </div>
-{% if not provider.charges_enabled %}<p class="muted">Mientras los cobros no estén habilitados, los servicios que requieren pago no pueden reservarse online.</p>{% endif %}
+{% if not provider.charges_enabled %}<p class="muted">{% translate "Mientras los cobros no estén habilitados, los servicios que requieren pago no pueden reservarse online." %}</p>{% endif %}
 {% endif %}
 </div>
+{% endif %}
 {% endblock %}

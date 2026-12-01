@@ -1,18 +1,50 @@
-{% extends "panel/_base.html" %}
+{% extends "panel/_base.html" %}{% load static i18n %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/event-calendar/event-calendar.min.css' %}">{% endblock %}
 {% block content %}
-<div class="row" style="justify-content:space-between">
-<h2>Semana del {{ week_start|date:"j M Y" }}</h2>
-<div class="row"><a class="btn secondary small" href="?week={{ prev_week|date:'Y-m-d' }}">←</a><a class="btn secondary small" href="?">Hoy</a><a class="btn secondary small" href="?week={{ next_week|date:'Y-m-d' }}">→</a>
-<a class="btn small" href="{% url 'panel:appointment_new' %}">+ Nueva cita</a></div>
-</div>
-<div class="week">
-{% for day in days %}
-<div class="day {% if day.date == today %}today{% endif %}">
-<strong>{{ day.date|date:"D j" }}</strong>
-{% for a in day.appointments %}
-<a class="appt {{ a.status }}" href="{% url 'panel:appointment_detail' a.id %}">{{ a.start_at|time:"H:i" }} {{ a.client.full_name }}<br><span class="muted">{{ a.service.name }}{% if a.status == "HOLD" %} · HOLD{% endif %}</span></a>
-{% empty %}<p class="muted">—</p>{% endfor %}
-</div>
-{% endfor %}
-</div>
+<div class="page-head"><h2>{% translate "Agenda" %}</h2><a class="btn" href="{% url 'panel:appointment_new' %}">+ {% translate "Nueva cita" %}</a></div>
+<div id="ec"></div>
+<div class="legend"><span><i style="background:#0f5ca1"></i>{% translate "Confirmada" %}</span><span><i style="background:#e0a100"></i>{% translate "Pendiente de pago" %}</span><span><i style="background:#0f7a4f"></i>{% translate "Completada" %}</span><span><i style="background:#c0362c"></i>{% translate "No-show" %}</span><span class="muted">{% translate "Haz clic en un hueco libre para crear una cita." %}</span></div>
+{{ calendar_config|json_script:"ec-config" }}
+{% endblock %}
+{% block scripts %}{% get_current_language as LC %}
+<script src="{% static 'vendor/event-calendar/event-calendar.min.js' %}"></script>
+<script>
+(function () {
+  const cfg = JSON.parse(document.getElementById("ec-config").textContent);
+  const multi = cfg.resources.length > 1;
+  const t = {
+    today: "{% translate 'Hoy'|escapejs %}", timeGridWeek: "{% translate 'Semana'|escapejs %}", timeGridDay: "{% translate 'Día'|escapejs %}",
+    resourceTimeGridDay: "{% translate 'Equipo'|escapejs %}", dayGridMonth: "{% translate 'Mes'|escapejs %}", listWeek: "{% translate 'Lista'|escapejs %}"
+  };
+  const isMobile = window.matchMedia("(max-width: 720px)").matches;
+  EventCalendar.create(document.getElementById("ec"), {
+    view: isMobile ? "listWeek" : "timeGridWeek",
+    locale: "{{ LC }}",
+    timeZone: cfg.timeZone,
+    firstDay: 1,
+    height: "auto",
+    nowIndicator: true,
+    allDaySlot: false,
+    slotMinTime: cfg.slotMinTime,
+    slotMaxTime: cfg.slotMaxTime,
+    slotDuration: "00:30",
+    slotHeight: 30,
+    scrollTime: cfg.slotMinTime,
+    headerToolbar: {start: "prev,next today", center: "title", end: (multi ? "resourceTimeGridDay," : "timeGridDay,") + "timeGridWeek,dayGridMonth,listWeek"},
+    buttonText: (text) => ({...text, ...t}),
+    resources: cfg.resources,
+    eventSources: [{url: cfg.eventsUrl}],
+    eventTimeFormat: {hour: "2-digit", minute: "2-digit", hour12: false},
+    slotLabelFormat: {hour: "2-digit", minute: "2-digit", hour12: false},
+    eventClick: (info) => { if (info.event.extendedProps.url) window.location = info.event.extendedProps.url; },
+    dateClick: (info) => {
+      if (info.allDay) return;
+      const p = new URLSearchParams({start: info.dateStr.slice(0, 16)});
+      if (info.resource) p.set("worker", info.resource.id);
+      window.location = cfg.newUrl + "?" + p.toString();
+    },
+    eventDidMount: (info) => { if (info.event.extendedProps.status) info.el.title = info.event.title + " · " + info.event.extendedProps.status; },
+  });
+})();
+</script>
 {% endblock %}

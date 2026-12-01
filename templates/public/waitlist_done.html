@@ -1,5 +1,5 @@
-{% extends "public/_base.html" %}
+{% extends "public/_base.html" %}{% load i18n %}
 {% block body %}
-<div class="card"><h2 style="margin-top:0">¡Estás en la lista!</h2><p>Te avisaremos por WhatsApp/SMS o email si se libera un hueco para {{ service.name }}.</p>
-<a href="{% url 'public:company' company.slug %}">Volver</a></div>
+<div class="card"><h2>{% translate "¡Estás en la lista!" %}</h2><p>{% blocktranslate with service=service.name %}Te avisaremos si se libera un hueco para {{ service }}.{% endblocktranslate %}</p>
+<a class="btn secondary" href="{% url 'public:company' company.slug %}">{% translate "Volver" %}</a></div>
 {% endblock %}

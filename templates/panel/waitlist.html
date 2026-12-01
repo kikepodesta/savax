@@ -1,8 +1,8 @@
-{% extends "panel/_base.html" %}
+{% extends "panel/_base.html" %}{% load i18n %}
 {% block content %}
-<h2>Lista de espera</h2>
-<div class="card"><table><tr><th>Alta</th><th>Cliente</th><th>Servicio</th><th>Fecha deseada</th><th>Franja</th><th>Estado</th></tr>
+<div class="page-head"><h2>{% translate "Lista de espera" %}</h2></div>
+<div class="card"><table><tr><th>{% translate "Alta" %}</th><th>{% translate "Cliente" %}</th><th>{% translate "Servicio" %}</th><th>{% translate "Fecha deseada" %}</th><th>{% translate "Franja" %}</th><th>{% translate "Estado" %}</th></tr>
 {% for e in entries %}<tr><td>{{ e.created_at|date:"j M H:i" }}</td><td>{{ e.client.full_name }}</td><td>{{ e.service.name }}</td><td>{{ e.desired_date|date:"D j M" }}</td><td>{{ e.get_time_range_display }}</td><td><span class="badge {{ e.status }}">{{ e.get_status_display }}</span></td></tr>
-{% empty %}<tr><td colspan="6" class="muted">Nadie en lista de espera.</td></tr>{% endfor %}
+{% empty %}<tr><td colspan="6" class="muted">{% translate "Nadie en lista de espera." %}</td></tr>{% endfor %}
 </table></div>
 {% endblock %}

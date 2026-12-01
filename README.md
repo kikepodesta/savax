@@ -64,7 +64,7 @@ savax-backend/
 
 4. Abrir:
    - Widget público:  http://localhost:8000/demo/
-   - Panel profesional: http://localhost:8000/panel/
+   - Gestión del profesional: http://localhost:8000/gestion/ (`/panel/` redirige)
    - API (OpenAPI):   http://localhost:8000/api/docs
 
 5. Tests (requieren PostgreSQL; build con dependencias de desarrollo):
@@ -86,3 +86,8 @@ onboarding de Stripe Connect y el checkout se pueden probar de punta a punta.
 PROPIEDAD Y CONFIDENCIALIDAD
 --------------------------------------------------------------------------------
 Código propietario y confidencial — SAVAX. Todos los derechos reservados.
+## Idiomas y países
+
+- Países soportados: España (EUR), México (MXN) y Argentina (ARS), configurados en `core/countries.py` (moneda, zonas horarias, prefijo telefónico, idioma, textos legales y proveedores de pago). `Company.country` se elige al registrarse.
+- Idiomas: `es` (base), `es-mx`, `es-ar` y `en`. El visitante puede elegir idioma (cookie); si no, el widget usa el idioma del país del negocio.
+- Tras cambiar textos: `python manage.py makemessages -l en -l es_MX -l es_AR --ignore=.venv --ignore=tests`, traducir `locale/*/LC_MESSAGES/django.po` y `python manage.py compilemessages` (los `.mo` se versionan).
