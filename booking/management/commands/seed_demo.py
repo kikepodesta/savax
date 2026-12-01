@@ -6,6 +6,7 @@ from django.db import transaction
 from core.models import (
     BaseRule,
     Company,
+    Country,
     CustomUser,
     Modality,
     PaymentPolicy,
@@ -70,3 +71,44 @@ class Command(BaseCommand):
                 allowed_modalities=[Modality.ONLINE, Modality.PHONE],
             )
         self.stdout.write(self.style.SUCCESS(f"Demo company '/{company.slug}/' ready. Panel login: {email}"))
+        self._seed_argentina(plan, password)
+
+    def _seed_argentina(self, plan, password):
+        email = "demo-ar@savax.app"
+        company, created = Company.objects.get_or_create(
+            slug="demo-ar",
+            defaults={
+                "business_name": "Estudio Demo Palermo",
+                "vertical_type": VerticalType.BEAUTY,
+                "plan": plan,
+                "country": Country.AR,
+                "timezone": "America/Argentina/Buenos_Aires",
+            },
+        )
+        user = CustomUser.objects.filter(email=email).first()
+        if user is None:
+            user = CustomUser.objects.create_user(email=email, password=password, first_name="Demo AR")
+        Worker.objects.get_or_create(
+            company=company, user=user, defaults={"name": "Sofía (demo)", "role": WorkerRole.OWNER}
+        )
+        if created:
+            for dow in range(0, 6):
+                BaseRule.objects.create(company=company, day_of_week=dow, start_time=time(10), end_time=time(19))
+            for name, mins, price, policy, deposit in [
+                ("Corte y peinado", 45, 2500000, PaymentPolicy.DEPOSIT, 500000),
+                ("Coloración completa", 120, 6000000, PaymentPolicy.FULL_PREPAY, 0),
+                ("Manicura", 30, 1200000, PaymentPolicy.FREE, 0),
+            ]:
+                Service.objects.create(
+                    company=company,
+                    name=name,
+                    duration_mins=mins,
+                    price_amount=price,
+                    currency=company.currency,
+                    payment_policy=policy,
+                    deposit_amount=deposit,
+                    allowed_modalities=[Modality.IN_PERSON],
+                )
+        self.stdout.write(
+            self.style.SUCCESS(f"Demo company '/{company.slug}/' (Argentina) ready. Panel login: {email}")
+        )
