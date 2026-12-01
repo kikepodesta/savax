@@ -2,22 +2,26 @@ from datetime import datetime, time, timedelta
 from functools import wraps
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Count, Q
-from django.http import Http404, HttpResponseForbidden
+from django.db.models import Count, Max, Min, Q
+from django.http import Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from booking.forms import BaseRuleForm, ManualBookingForm, ScheduleExceptionForm, ServiceForm, SignupForm
 from booking.models import Appointment, AppointmentStatus, BookingChannel, WaitlistEntry
 from booking.services import BookingRequest, BookingService, PaymentService
 from booking.services.exceptions import BookingError
-from booking.utils import local_today, parse_date
+from booking.utils import local_today
+from core.middleware import activate_company_language
 from core.models import (
     BaseRule,
     Client,
@@ -41,10 +45,11 @@ def company_required(view):
     def wrapper(request, *args, **kwargs):
         worker = Worker.objects.select_related("company").filter(user=request.user, is_active=True).first()
         if worker is None:
-            return HttpResponseForbidden("Tu usuario no está asociado a ningún negocio.")
+            return HttpResponseForbidden(_("Tu usuario no está asociado a ningún negocio."))
         request.worker = worker
         request.company = worker.company
         timezone.activate(ZoneInfo(worker.company.timezone))
+        activate_company_language(request, worker.company)
         return view(request, *args, **kwargs)
 
     return wrapper
@@ -55,14 +60,19 @@ def signup(request):
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         with transaction.atomic():
-            plan, _ = Plan.objects.get_or_create(name=PlanName.PROFESSIONAL)
+            plan, _created = Plan.objects.get_or_create(name=PlanName.PROFESSIONAL)
             user = CustomUser.objects.create_user(email=d["email"], password=d["password"], first_name=d["owner_name"])
             company = Company.objects.create(
-                business_name=d["business_name"], slug=d["slug"], vertical_type=d["vertical_type"], plan=plan
+                business_name=d["business_name"],
+                slug=d["slug"],
+                vertical_type=d["vertical_type"],
+                country=d["country"],
+                timezone=d["timezone"],
+                plan=plan,
             )
             Worker.objects.create(company=company, user=user, name=d["owner_name"], role=WorkerRole.OWNER)
         login(request, user)
-        messages.success(request, "Cuenta creada. Configura tus horarios y servicios.")
+        messages.success(request, _("Cuenta creada. Configura tus horarios y servicios."))
         return redirect("panel:schedule")
     return render(request, "panel/signup.html", {"form": form})
 
@@ -70,30 +80,102 @@ def signup(request):
 @company_required
 def agenda(request):
     company = request.company
+    workers = list(Worker.objects.filter(company_id=company.id, is_active=True).order_by("name"))
+    rules = BaseRule.objects.filter(company_id=company.id)
+    bounds = rules.aggregate(first=Min("start_time"), last=Max("end_time"))
+    slot_min = (bounds["first"] or time(8)).replace(minute=0)
+    slot_max = bounds["last"] or time(21)
+    if slot_max.minute:
+        slot_max = time(min(slot_max.hour + 1, 23), 59) if slot_max.hour >= 23 else time(slot_max.hour + 1)
+    calendar_config = {
+        "eventsUrl": reverse("panel:agenda_events"),
+        "newUrl": reverse("panel:appointment_new"),
+        "timeZone": company.timezone,
+        "slotMinTime": slot_min.strftime("%H:%M"),
+        "slotMaxTime": "24:00" if slot_max == time(23, 59) else slot_max.strftime("%H:%M"),
+        "resources": [{"id": str(w.id), "title": w.name} for w in workers],
+    }
+    return render(request, "panel/agenda.html", {"calendar_config": calendar_config})
+
+
+EVENT_COLORS = {
+    AppointmentStatus.CONFIRMED: "#0f5ca1",
+    AppointmentStatus.IN_PROGRESS: "#2a8fbe",
+    AppointmentStatus.HOLD: "#e0a100",
+    AppointmentStatus.PENDING_PAYMENT: "#e0a100",
+    AppointmentStatus.COMPLETED: "#0f7a4f",
+    AppointmentStatus.NO_SHOW: "#c0362c",
+}
+
+
+def _parse_calendar_dt(value: str | None, tz: ZoneInfo) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat((value or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=tz)
+
+
+@company_required
+def agenda_events(request):
+    company = request.company
     tz = ZoneInfo(company.timezone)
-    today = local_today(company.timezone)
-    week_start = parse_date(request.GET.get("week"), today)
-    week_start -= timedelta(days=week_start.weekday())
-    start = datetime.combine(week_start, time.min, tzinfo=tz)
-    end = start + timedelta(days=7)
+    start = _parse_calendar_dt(request.GET.get("start"), tz)
+    end = _parse_calendar_dt(request.GET.get("end"), tz)
+    if start is None or end is None or end <= start or end - start > timedelta(days=62):
+        return JsonResponse({"detail": _("Rango no válido")}, status=400)
     appts = (
-        Appointment.objects.filter(company_id=company.id, start_at__gte=start, start_at__lt=end)
-        .exclude(status__in=(AppointmentStatus.CANCELLED_COMPANY,), cancellation_reason__in=("HOLD_EXPIRED",))
-        .select_related("client", "service", "worker")
+        Appointment.objects.filter(company_id=company.id, start_at__lt=end, end_at__gt=start)
+        .exclude(status__in=(AppointmentStatus.CANCELLED_CLIENT, AppointmentStatus.CANCELLED_COMPANY))
+        .exclude(status=AppointmentStatus.HOLD, hold_expires_at__lte=timezone.now())
+        .select_related("client", "service")
     )
-    days = []
-    for i in range(7):
-        d = week_start + timedelta(days=i)
-        days.append({"date": d, "appointments": [a for a in appts if a.start_at.astimezone(tz).date() == d]})
+    events = [
+        {
+            "id": str(a.id),
+            "title": f"{a.client.full_name} · {a.service.name}",
+            "start": a.start_at.isoformat(),
+            "end": a.end_at.isoformat(),
+            "resourceIds": [str(a.worker_id)] if a.worker_id else [],
+            "color": EVENT_COLORS.get(a.status, "#0f5ca1"),
+            "extendedProps": {
+                "url": reverse("panel:appointment_detail", args=[a.id]),
+                "status": a.get_status_display(),
+            },
+        }
+        for a in appts
+    ]
+    blocked = ScheduleException.objects.filter(
+        company_id=company.id,
+        worker__isnull=True,
+        is_blocked=True,
+        date__gte=start.astimezone(tz).date(),
+        date__lte=end.astimezone(tz).date(),
+    )
+    events += [
+        {
+            "start": e.date.isoformat(),
+            "end": (e.date + timedelta(days=1)).isoformat(),
+            "allDay": True,
+            "display": "background",
+            "color": "#fdecea",
+            "title": "Cerrado",
+        }
+        for e in blocked
+    ]
+    return JsonResponse(events, safe=False)
+
+
+@company_required
+def integrate(request):
+    company = request.company
+    site = settings.SITE_URL.rstrip("/")
     return render(
         request,
-        "panel/agenda.html",
+        "panel/integrate.html",
         {
-            "days": days,
-            "week_start": week_start,
-            "prev_week": week_start - timedelta(days=7),
-            "next_week": week_start + timedelta(days=7),
-            "today": today,
+            "booking_url": site + reverse("public:company", args=[company.slug]),
+            "widget_js_url": site + static("js/savax-widget.js"),
         },
     )
 
@@ -101,7 +183,8 @@ def agenda(request):
 @company_required
 def appointment_new(request):
     company = request.company
-    form = ManualBookingForm(request.POST or None, company=company)
+    initial = {"start_at": request.GET.get("start", "")[:16], "worker": request.GET.get("worker")}
+    form = ManualBookingForm(request.POST or None, company=company, initial=initial)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
@@ -122,7 +205,7 @@ def appointment_new(request):
         except BookingError as exc:
             form.add_error(None, str(exc))
         else:
-            messages.success(request, "Cita creada.")
+            messages.success(request, _("Cita creada."))
             return redirect("panel:appointment_detail", pk=result.appointment.id)
     return render(request, "panel/appointment_new.html", {"form": form})
 
@@ -149,9 +232,9 @@ def appointment_action(request, pk, action):
     appt = get_object_or_404(Appointment, company_id=request.company.id, id=pk)
     svc = BookingService()
     handlers = {
-        "complete": (svc.mark_completed, "Cita completada."),
-        "no_show": (svc.mark_no_show, "Marcada como no-show."),
-        "cancel": (lambda a: svc.cancel(a, by_client=False), "Cita cancelada y cliente notificado."),
+        "complete": (svc.mark_completed, _("Cita completada.")),
+        "no_show": (svc.mark_no_show, _("Marcada como no-show.")),
+        "cancel": (lambda a: svc.cancel(a, by_client=False), _("Cita cancelada y cliente notificado.")),
     }
     if action not in handlers:
         raise Http404
@@ -176,7 +259,7 @@ def service_edit(request, pk=None):
     form = ServiceForm(request.POST or None, instance=instance, company=request.company)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Servicio guardado.")
+        messages.success(request, _("Servicio guardado."))
         return redirect("panel:services")
     return render(request, "panel/service_form.html", {"form": form, "instance": instance})
 
@@ -188,10 +271,10 @@ def service_delete(request, pk):
     if service.appointments.exists():
         service.is_active = False
         service.save(update_fields=["is_active"])
-        messages.info(request, "El servicio tiene citas: se ha desactivado en lugar de eliminarse.")
+        messages.info(request, _("El servicio tiene citas: se ha desactivado en lugar de eliminarse."))
     else:
         service.delete()
-        messages.success(request, "Servicio eliminado.")
+        messages.success(request, _("Servicio eliminado."))
     return redirect("panel:services")
 
 
@@ -200,7 +283,7 @@ def schedule(request):
     form = BaseRuleForm(request.POST or None, company=request.company)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Horario añadido.")
+        messages.success(request, _("Horario añadido."))
         return redirect("panel:schedule")
     rules = BaseRule.objects.filter(company_id=request.company.id).select_related("worker")
     return render(request, "panel/schedule.html", {"form": form, "rules": rules})
@@ -218,7 +301,7 @@ def exceptions(request):
     form = ScheduleExceptionForm(request.POST or None, company=request.company)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Excepción añadida.")
+        messages.success(request, _("Excepción añadida."))
         return redirect("panel:exceptions")
     items = ScheduleException.objects.filter(
         company_id=request.company.id, date__gte=local_today(request.company.timezone)

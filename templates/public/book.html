@@ -1,12 +1,12 @@
-{% extends "public/_base.html" %}{% load savax %}
+{% extends "public/_base.html" %}{% load savax i18n %}
 {% block body %}
-<p><a href="{% url 'public:slots' company.slug service.id %}?date={{ start_at|date:'Y-m-d' }}">← Cambiar hora</a></p>
+<p><a href="{% url 'public:slots' company.slug service.id %}?date={{ start_at|date:'Y-m-d' }}">← {% translate "Cambiar hora" %}</a></p>
 <div class="card">
-<h2 style="margin-top:0">{{ service.name }}</h2>
+<h2>{{ service.name }}</h2>
 <p><strong>{{ start_at|date:"l j F Y" }} · {{ start_at|time:"H:i" }}</strong> ({{ service.duration_mins }} min) · {{ service.price_amount|money:service.currency }}</p>
 <form method="post">{% csrf_token %}
 {% include "_form.html" %}
-<button type="submit">Reservar</button>
+<button type="submit" style="width:100%">{% translate "Reservar" %}</button>
 </form>
 </div>
 {% endblock %}

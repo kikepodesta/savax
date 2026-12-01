@@ -6,7 +6,8 @@ from celery import shared_task
 from django.conf import settings
 from django.db import transaction
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext as _
 
 from booking.models import (
     Appointment,
@@ -39,11 +40,12 @@ def send_booking_confirmation(appointment_id: str) -> None:
     appt = _get(appointment_id)
     if appt is None or appt.status != AppointmentStatus.CONFIRMED:
         return
-    body = (
-        f"Hola {appt.client.full_name},\n\nTu cita de {appt.service.name} está confirmada para el {_local(appt)}.\n"
-        f"Gestiona tu reserva (cancelar o cambiar): {manage_url(appt)}\n"
-    )
-    notify(appt.company, appt.client, "Cita confirmada", body, appt)
+    with translation.override(appt.company.language):
+        body = _(
+            "Hola %(name)s,\n\nTu cita de %(service)s está confirmada para el %(when)s.\n"
+            "Gestiona tu reserva (cancelar o cambiar): %(url)s\n"
+        ) % {"name": appt.client.full_name, "service": appt.service.name, "when": _local(appt), "url": manage_url(appt)}
+        notify(appt.company, appt.client, _("Cita confirmada"), body, appt)
 
 
 @shared_task
@@ -51,11 +53,12 @@ def send_payment_link(appointment_id: str) -> None:
     appt = _get(appointment_id)
     if appt is None or appt.status != AppointmentStatus.HOLD:
         return
-    body = (
-        f"Hola {appt.client.full_name},\n\nHemos reservado temporalmente tu cita de {appt.service.name} "
-        f"({_local(appt)}). Completa el pago antes de 15 minutos: {pay_url(appt)}\n"
-    )
-    notify(appt.company, appt.client, "Completa tu reserva", body, appt)
+    with translation.override(appt.company.language):
+        body = _(
+            "Hola %(name)s,\n\nHemos reservado temporalmente tu cita de %(service)s (%(when)s). "
+            "Completa el pago antes de 15 minutos: %(url)s\n"
+        ) % {"name": appt.client.full_name, "service": appt.service.name, "when": _local(appt), "url": pay_url(appt)}
+        notify(appt.company, appt.client, _("Completa tu reserva"), body, appt)
 
 
 @shared_task
@@ -63,7 +66,9 @@ def send_cancellation_notice(appointment_id: str) -> None:
     appt = _get(appointment_id)
     if appt is None:
         return
-    notify(appt.company, appt.client, "Cita cancelada", f"Tu cita del {_local(appt)} ha sido cancelada.\n", appt)
+    with translation.override(appt.company.language):
+        body = _("Tu cita del %(when)s ha sido cancelada.\n") % {"when": _local(appt)}
+        notify(appt.company, appt.client, _("Cita cancelada"), body, appt)
 
 
 @shared_task
@@ -72,11 +77,18 @@ def send_waitlist_offer(entry_id: str) -> None:
     if entry is None or entry.status != WaitlistStatus.NOTIFIED or entry.hold_appointment is None:
         return
     appt = entry.hold_appointment
-    body = (
-        f"Hola {entry.client.full_name},\n\n¡Se ha liberado un hueco para {appt.service.name} el {_local(appt)}!\n"
-        f"Lo tienes reservado en prioridad durante {settings.WAITLIST_PRIORITY_MINUTES} minutos: {manage_url(appt)}\n"
-    )
-    notify(entry.company, entry.client, "Hueco disponible en lista de espera", body, appt)
+    with translation.override(entry.company.language):
+        body = _(
+            "Hola %(name)s,\n\n¡Se ha liberado un hueco para %(service)s el %(when)s!\n"
+            "Lo tienes reservado en prioridad durante %(minutes)s minutos: %(url)s\n"
+        ) % {
+            "name": entry.client.full_name,
+            "service": appt.service.name,
+            "when": _local(appt),
+            "minutes": settings.WAITLIST_PRIORITY_MINUTES,
+            "url": manage_url(appt),
+        }
+        notify(entry.company, entry.client, _("Hueco disponible en lista de espera"), body, appt)
 
 
 @shared_task
@@ -90,12 +102,13 @@ def send_late_payment_refund_notice(appointment_id: str) -> None:
         + reverse("public:waitlist", args=[appt.company.slug])
         + f"?service={appt.service_id}&date={local_date.isoformat()}"
     )
-    body = (
-        f"Hola {appt.client.full_name},\n\nTu pago llegó después de que expirara la reserva temporal y el hueco "
-        f"del {_local(appt)} ya estaba ocupado. Hemos reembolsado el importe íntegro.\n"
-        f"Puedes apuntarte a la lista de espera de ese día aquí: {waitlist_url}\n"
-    )
-    notify(appt.company, appt.client, "Pago reembolsado", body, appt)
+    with translation.override(appt.company.language):
+        body = _(
+            "Hola %(name)s,\n\nTu pago llegó después de que expirara la reserva temporal y el hueco "
+            "del %(when)s ya estaba ocupado. Hemos reembolsado el importe íntegro.\n"
+            "Puedes apuntarte a la lista de espera de ese día aquí: %(url)s\n"
+        ) % {"name": appt.client.full_name, "when": _local(appt), "url": waitlist_url}
+        notify(appt.company, appt.client, _("Pago reembolsado"), body, appt)
 
 
 @shared_task

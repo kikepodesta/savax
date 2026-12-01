@@ -1,29 +1,29 @@
-{% extends "public/_base.html" %}{% load savax %}
+{% extends "public/_base.html" %}{% load savax i18n %}
 {% block body %}
-<p><a href="{% url 'public:company' company.slug %}">← Servicios</a></p>
-<h1>{{ service.name }}</h1>
+<p><a href="{% url 'public:company' company.slug %}">← {% translate "Servicios" %}</a></p>
+<h1 style="margin-bottom:.2rem">{{ service.name }}</h1>
 <p class="muted">{{ service.duration_mins }} min · {{ service.price_amount|money:service.currency }}</p>
 {% if workers|length > 1 %}
-<form method="get" class="row">
+<form method="get" class="row" style="margin-bottom:1rem">
 <input type="hidden" name="date" value="{{ target|date:'Y-m-d' }}">
-<select name="worker" onchange="this.form.submit()"><option value="">Cualquier profesional</option>
+<select name="worker" onchange="this.form.submit()"><option value="">{% translate "Cualquier profesional" %}</option>
 {% for w in workers %}<option value="{{ w.id }}" {% if worker and worker.id == w.id %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
-</select><noscript><button>Filtrar</button></noscript>
+</select><noscript><button>{% translate "Filtrar" %}</button></noscript>
 </form>
 {% endif %}
 <div class="days">
 {% for d in days %}<a class="{% if d == target %}active{% endif %}" href="?date={{ d|date:'Y-m-d' }}{% if worker %}&worker={{ worker.id }}{% endif %}">{{ d|date:"D j M" }}</a>{% endfor %}
 </div>
 <div class="card">
-<h3 style="margin-top:0">{{ target|date:"l j F Y" }}</h3>
+<h3>{{ target|date:"l j F Y" }}</h3>
 {% if slots %}
 <div class="slots">
 {% for slot in slots %}<a class="btn secondary" href="{% url 'public:book' company.slug service.id %}?start={{ slot.start_at.isoformat|urlencode }}&worker={{ slot.worker_id }}">{{ slot.start_at|time:"H:i" }}</a>{% endfor %}
 </div>
 {% else %}
-<p>No quedan huecos libres este día.</p>
-<a class="btn secondary" href="{% url 'public:waitlist' company.slug %}?service={{ service.id }}&date={{ target|date:'Y-m-d' }}">Apuntarme a la lista de espera</a>
+<p>{% translate "No quedan huecos libres este día." %}</p>
+<a class="btn secondary" href="{% url 'public:waitlist' company.slug %}?service={{ service.id }}&date={{ target|date:'Y-m-d' }}">{% translate "Apuntarme a la lista de espera" %}</a>
 {% endif %}
 </div>
-<div class="row">{% if prev_day %}<a href="?date={{ prev_day|date:'Y-m-d' }}">← Día anterior</a>{% endif %}<a href="?date={{ next_day|date:'Y-m-d' }}">Día siguiente →</a></div>
+<div class="row between">{% if prev_day %}<a href="?date={{ prev_day|date:'Y-m-d' }}">← {% translate "Día anterior" %}</a>{% else %}<span></span>{% endif %}<a href="?date={{ next_day|date:'Y-m-d' }}">{% translate "Día siguiente" %} →</a></div>
 {% endblock %}

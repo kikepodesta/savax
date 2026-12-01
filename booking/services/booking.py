@@ -8,6 +8,7 @@ from uuid import UUID
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from booking.models import (
     Appointment,
@@ -79,7 +80,7 @@ def lock_resources(company: Company, worker_ids: list[UUID], tool: Tool | None) 
     if tool is not None:
         locked_tool = Tool.objects.select_for_update().filter(company_id=company.id, id=tool.id, is_active=True).first()
         if locked_tool is None:
-            raise SlotUnavailableError("El recurso necesario no está disponible.")
+            raise SlotUnavailableError(_("El recurso necesario no está disponible."))
     return workers, locked_tool
 
 
@@ -101,14 +102,14 @@ class BookingService:
     def create(self, req: BookingRequest) -> BookingResult:
         company, service = req.company, req.service
         if service.company_id != company.id or not service.is_active:
-            raise InvalidBookingRequestError("Servicio no válido.")
+            raise InvalidBookingRequestError(_("Servicio no válido."))
         if req.modality not in service.allowed_modalities:
-            raise InvalidBookingRequestError("Modalidad no disponible para este servicio.")
+            raise InvalidBookingRequestError(_("Modalidad no disponible para este servicio."))
         if timezone.is_naive(req.start_at):
             raise InvalidBookingRequestError("start_at must be timezone-aware")
         if not req.client_name.strip():
-            raise InvalidBookingRequestError("El nombre es obligatorio.")
-        phone = normalize_phone(req.client_phone)
+            raise InvalidBookingRequestError(_("El nombre es obligatorio."))
+        phone = normalize_phone(req.client_phone, company.country_config.phone_region)
         now = self.now
         start_at = req.start_at
 
@@ -116,7 +117,7 @@ class BookingService:
             try:
                 candidate_ids = [req.worker_id if isinstance(req.worker_id, UUID) else UUID(str(req.worker_id))]
             except ValueError as exc:
-                raise InvalidBookingRequestError("Profesional no válido.") from exc
+                raise InvalidBookingRequestError(_("Profesional no válido.")) from exc
         else:
             candidate_ids = list(
                 Worker.objects.filter(company_id=company.id, is_active=True)
@@ -315,7 +316,7 @@ class BookingService:
                 raise CancellationNotAllowedError()
             if by_client and not self.is_within_cancel_window(appt):
                 raise CancellationNotAllowedError(
-                    "Fuera del plazo de cancelación: ya no es posible cambiar la cita online."
+                    _("Fuera del plazo de cancelación: ya no es posible cambiar la cita online.")
                 )
             if appt.status == AppointmentStatus.HOLD and appt.hold_expires_at <= self.now:
                 raise HoldExpiredError()
@@ -370,7 +371,7 @@ class BookingService:
             if appt.hold_expires_at <= self.now:
                 raise HoldExpiredError()
             if appt.payment_policy != PaymentPolicy.FREE:
-                raise InvalidBookingRequestError("Esta reserva requiere pago.")
+                raise InvalidBookingRequestError(_("Esta reserva requiere pago."))
             appt.status = AppointmentStatus.CONFIRMED
             appt.hold_expires_at = None
             appt.save(update_fields=["status", "hold_expires_at", "updated_at"])

@@ -1,6 +1,10 @@
-{% extends "base.html" %}
-{% block main_class %}narrow{% endblock %}
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "Crear cuenta" %} · SAVAX{% endblock %}
 {% block content %}
-<div class="card"><h2 style="margin-top:0">Crea tu cuenta SAVAX</h2>
-<form method="post">{% csrf_token %}{% include "_form.html" %}<button>Crear cuenta</button></form></div>
+<div class="auth-wrap"><div class="card">
+<h2>{% translate "Crea tu cuenta SAVAX" %}</h2>
+<p class="muted">{% translate "Sin tarjeta. En 2 minutos tendrás tu página de reservas." %}</p>
+<form method="post">{% csrf_token %}{% include "_form.html" %}<button style="width:100%">{% translate "Crear cuenta" %}</button></form>
+<p class="muted" style="text-align:center">{% translate "¿Ya tienes cuenta?" %} <a href="{% url 'panel:login' %}">{% translate "Inicia sesión" %}</a></p>
+</div></div>
 {% endblock %}

@@ -9,6 +9,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from booking.models import Appointment, AppointmentStatus, BookingChannel, TimeRange, WaitlistEntry, WaitlistStatus
 from core.models import Client, Company, PaymentPolicy, Service, Tool, Worker
@@ -48,11 +49,11 @@ class WaitlistService:
         worker_id: UUID | None = None,
     ) -> WaitlistEntry:
         if service.company_id != company.id:
-            raise InvalidBookingRequestError("Servicio no válido.")
+            raise InvalidBookingRequestError(_("Servicio no válido."))
         if desired_date < self.now.astimezone(ZoneInfo(company.timezone)).date():
-            raise InvalidBookingRequestError("La fecha ya ha pasado.")
-        phone = normalize_phone(client_phone)
-        client, _ = Client.objects.get_or_create(
+            raise InvalidBookingRequestError(_("La fecha ya ha pasado."))
+        phone = normalize_phone(client_phone, company.country_config.phone_region)
+        client, _created = Client.objects.get_or_create(
             company_id=company.id,
             phone_e164=phone,
             defaults={"full_name": client_name.strip(), "email": client_email or None},

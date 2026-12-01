@@ -1,7 +1,10 @@
-{% extends "base.html" %}
-{% block main_class %}narrow{% endblock %}
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "Iniciar sesión" %} · SAVAX{% endblock %}
 {% block content %}
-<div class="card"><h2 style="margin-top:0">Acceso profesionales</h2>
-<form method="post">{% csrf_token %}{% include "_form.html" %}<button>Entrar</button></form>
-<p class="muted">¿No tienes cuenta? <a href="{% url 'panel:signup' %}">Regístrate</a></p></div>
+<div class="auth-wrap"><div class="card">
+<h2>{% translate "Bienvenido de nuevo" %}</h2>
+<p class="muted">{% translate "Accede a la gestión de tu negocio." %}</p>
+<form method="post">{% csrf_token %}{% include "_form.html" %}<button style="width:100%">{% translate "Entrar" %}</button></form>
+<p class="muted" style="text-align:center">{% translate "¿No tienes cuenta?" %} <a href="{% url 'panel:signup' %}">{% translate "Regístrate gratis" %}</a></p>
+</div></div>
 {% endblock %}
