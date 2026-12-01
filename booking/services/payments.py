@@ -47,9 +47,15 @@ class WebhookSignatureError(Exception):
 
 
 def get_active_provider(company: Company) -> PaymentProvider | None:
-    return PaymentProvider.objects.filter(
-        company_id=company.id, provider_type=ProviderType.STRIPE_CONNECT, extra_data__charges_enabled=True
-    ).first()
+    return (
+        PaymentProvider.objects.filter(
+            company_id=company.id,
+            provider_type__in=company.country_config.payment_providers,
+            extra_data__charges_enabled=True,
+        )
+        .order_by("provider_type")
+        .first()
+    )
 
 
 # ----------------------------------------------------------------------

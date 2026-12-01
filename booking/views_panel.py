@@ -20,6 +20,7 @@ from booking.forms import BaseRuleForm, ManualBookingForm, ScheduleExceptionForm
 from booking.models import Appointment, AppointmentStatus, BookingChannel, WaitlistEntry
 from booking.services import BookingRequest, BookingService, PaymentService
 from booking.services.exceptions import BookingError
+from booking.services.mercadopago import MercadoPagoService
 from booking.utils import local_today
 from core.middleware import activate_company_language
 from core.models import (
@@ -30,6 +31,7 @@ from core.models import (
     PaymentProvider,
     Plan,
     PlanName,
+    ProviderType,
     ScheduleException,
     Service,
     Worker,
@@ -342,8 +344,15 @@ def waitlist(request):
 
 @company_required
 def payments(request):
-    provider = PaymentProvider.objects.filter(company_id=request.company.id).first()
-    return render(request, "panel/payments.html", {"provider": provider})
+    providers = PaymentProvider.objects.filter(company_id=request.company.id)
+    return render(
+        request,
+        "panel/payments.html",
+        {
+            "provider": providers.filter(provider_type=ProviderType.STRIPE_CONNECT).first(),
+            "mp_provider": providers.filter(provider_type=ProviderType.MERCADO_PAGO).first(),
+        },
+    )
 
 
 @company_required
@@ -360,6 +369,32 @@ def payments_onboard(request):
         messages.error(request, str(exc))
         return redirect("panel:payments")
     return redirect(url)
+
+
+@company_required
+@require_POST
+def mercadopago_connect(request):
+    try:
+        url = MercadoPagoService().authorization_url(request.company)
+    except BookingError as exc:
+        messages.error(request, str(exc))
+        return redirect("panel:payments")
+    return redirect(url)
+
+
+@company_required
+def mercadopago_callback(request):
+    code, state = request.GET.get("code"), request.GET.get("state", "")
+    if not code:
+        messages.error(request, _("No se completó la autorización de Mercado Pago."))
+        return redirect("panel:payments")
+    try:
+        MercadoPagoService().complete_onboarding(request.company, code, state)
+    except BookingError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, _("Cuenta de Mercado Pago conectada."))
+    return redirect("panel:payments")
 
 
 @company_required

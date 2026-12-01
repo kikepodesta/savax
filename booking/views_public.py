@@ -12,11 +12,12 @@ from booking.forms import BookingForm, CheckoutForm, WaitlistForm
 from booking.models import Appointment, AppointmentStatus, BookingChannel, WaitlistEntry, WaitlistStatus
 from booking.services import AvailabilityEngine, BookingRequest, BookingService, PaymentService, WaitlistService
 from booking.services.exceptions import BookingError
+from booking.services.mercadopago import MercadoPagoService
 from booking.services.payments import get_active_provider
 from booking.services.vertical_rules import SPIRITUAL_DISCLAIMER, amount_due, requires_disclaimer
 from booking.utils import client_ip, date_strip, local_today, parse_date
 from core.middleware import activate_company_language
-from core.models import Company, PaymentPolicy, Service, Worker
+from core.models import Company, PaymentPolicy, ProviderType, Service, Worker
 
 
 def home(request):
@@ -220,14 +221,27 @@ def pay(request, token):
         waiver_text=company.country_config.cancellation_waiver,
     )
     checkout = None
+    provider = get_active_provider(company)
     if request.method == "POST" and form.is_valid():
         try:
-            checkout = PaymentService().create_checkout(
-                appt,
-                waiver_accepted=form.cleaned_data["waiver"],
-                ip_address=client_ip(request),
-                disclaimer_accepted=form.cleaned_data.get("disclaimer", False),
-            )
+            if provider is not None and provider.provider_type == ProviderType.MERCADO_PAGO:
+                mp_checkout = MercadoPagoService().create_checkout(
+                    appt,
+                    provider,
+                    waiver_accepted=form.cleaned_data["waiver"],
+                    ip_address=client_ip(request),
+                    disclaimer_accepted=form.cleaned_data.get("disclaimer", False),
+                )
+                if not mp_checkout.simulated:
+                    return redirect(mp_checkout.init_point)
+                checkout = mp_checkout
+            else:
+                checkout = PaymentService().create_checkout(
+                    appt,
+                    waiver_accepted=form.cleaned_data["waiver"],
+                    ip_address=client_ip(request),
+                    disclaimer_accepted=form.cleaned_data.get("disclaimer", False),
+                )
         except BookingError as exc:
             form.add_error(None, str(exc))
     return render(
@@ -242,7 +256,7 @@ def pay(request, token):
             "disclaimer": disclaimer,
             "disclaimer_text": SPIRITUAL_DISCLAIMER,
             "stripe_publishable_key": settings.STRIPE_PUBLISHABLE_KEY,
-            "payments_enabled": get_active_provider(company) is not None,
+            "payments_enabled": provider is not None,
             "return_url": request.build_absolute_uri(f"/b/{token}/?paid=1"),
         },
     )
@@ -250,8 +264,12 @@ def pay(request, token):
 
 @require_POST
 def pay_simulate(request, token):
-    if not settings.STRIPE_DEV_SIMULATION:
-        raise Http404
     appt = _appointment(request, token)
-    PaymentService().simulate_success(appt)
+    tx = appt.transactions.filter(payment_provider__provider_type=ProviderType.MERCADO_PAGO).first()
+    if tx is not None and settings.MERCADOPAGO_DEV_SIMULATION:
+        MercadoPagoService().simulate_success(tx)
+    elif tx is None and settings.STRIPE_DEV_SIMULATION:
+        PaymentService().simulate_success(appt)
+    else:
+        raise Http404
     return redirect("public:manage", token=token)
