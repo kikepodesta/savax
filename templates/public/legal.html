@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{{ doc.title }} · SAVAX{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<article class="card legal">
+<p class="muted" style="margin-top:0">SAVAX · {% if doc.country %}{{ doc.get_country_display }}{% else %}{% translate "Documento general" %}{% endif %}</p>
+<h1 style="margin:.2rem 0 .4rem">{{ doc.title }}</h1>
+<p class="muted">{% blocktranslate with v=doc.version d=doc.effective_at|date:"j F Y" %}Versión {{ v }} · vigente desde el {{ d }}{% endblocktranslate %}</p>
+<hr style="border:0;border-top:1px solid var(--line);margin:1.2rem 0">
+<div class="legal-body">{{ doc.body|safe }}</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:1.2rem 0">
+<p class="muted" style="font-size:.8rem;word-break:break-all">{% translate "Huella del documento (SHA-256)" %}: <code>{{ doc.content_hash }}</code></p>
+<p class="row"><button class="secondary small" onclick="window.print()">{% translate "Imprimir o guardar PDF" %}</button><button class="secondary small" onclick="window.close()">{% translate "Cerrar" %}</button></p>
+</article>
+{% endblock %}

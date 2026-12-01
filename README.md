@@ -98,6 +98,13 @@ Código propietario y confidencial — SAVAX. Todos los derechos reservados.
 - **Volver a tu web:** tras reservar, el cliente ve "Volver a <negocio>". Destino: el `?return=` con el que llegó (solo URLs del dominio de `website`/`return_url` de la empresa, para evitar redirecciones abiertas) o, si no, `return_url`/`website`. El botón flotante (`static/js/savax-widget.js`) envía la página actual como `return` y abre en la misma pestaña (`data-new-tab="true"` / `data-return="false"` para cambiarlo).
 - Los logos se guardan en `MEDIA_ROOT` (volumen `media` en docker-compose) y Django los sirve en `/media/` mientras `SERVE_MEDIA=1`.
 
+## Términos y condiciones y consentimientos
+
+- Admin → **Legal documents**: T&C y política de privacidad de SAVAX, versionados por país e idioma (sin país = por defecto), con fecha de vigencia y huella SHA-256. Un documento ya aceptado no se puede editar ni borrar: se publica una versión nueva (acción "Duplicar como nueva versión").
+- El checkbox del checkout enlaza (en otra pestaña) a `/legal/terms/` y `/legal/privacy/` con la versión vigente del país. Si la versión cambia mientras el cliente reserva, se le pide aceptar otra vez.
+- Cada reserva guarda un `ConsentRecord` por documento: versión, huella, texto exacto del checkbox, fecha y hora, IP, navegador, idioma, país y canal. Se ve en el detalle de la cita y en el admin (solo lectura).
+- Los textos iniciales (`core/legal_seed`) son borradores genéricos: revisarlos con legal antes de producción.
+
 ## Cuenta, recuperación de contraseña y plantillas de mensajes
 
 - Gestión → **Mi empresa** (`/gestion/empresa/`): datos públicos del negocio (descripción, contacto, web, Instagram) y reglas de reserva. **Mi cuenta** (`/gestion/cuenta/`): datos del usuario y cambio de contraseña.

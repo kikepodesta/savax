@@ -136,3 +136,6 @@ body.auth-page .auth-wrap{position:relative;z-index:1;min-height:calc(100vh - 90
 .bp-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;background:var(--bp-main);color:var(--bp-on);border-radius:999px;padding:.7rem 1.1rem;font-weight:600}
 .bp-btn:hover{color:var(--bp-on);filter:brightness(1.06)}
 @media (max-width:860px){.brand-grid{grid-template-columns:1fr}}
+/* legal documents */
+.legal-body h2{font-size:1.15rem;margin:1.4rem 0 .4rem}.legal-body p,.legal-body li{color:var(--text);font-size:.96rem}
+@media print{.nav,.powered,.legal .row{display:none}.legal{border:0;box-shadow:none}}

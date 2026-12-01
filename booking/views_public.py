@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -13,12 +13,13 @@ from booking.forms import BookingForm, CheckoutForm, WaitlistForm
 from booking.models import Appointment, AppointmentStatus, BookingChannel, WaitlistEntry, WaitlistStatus
 from booking.services import AvailabilityEngine, BookingRequest, BookingService, PaymentService, WaitlistService
 from booking.services.exceptions import BookingError
+from booking.services.legal import current_documents, evidence_from_request, resolve_document
 from booking.services.mercadopago import MercadoPagoService
 from booking.services.payments import get_active_provider
 from booking.services.vertical_rules import SPIRITUAL_DISCLAIMER, amount_due, requires_disclaimer
 from booking.utils import client_ip, date_strip, local_today, parse_date
 from core.middleware import activate_company_language
-from core.models import Company, PaymentPolicy, ProviderType, Service, Worker
+from core.models import Company, LegalDocumentKind, PaymentPolicy, ProviderType, Service, Worker
 
 
 def home(request):
@@ -38,6 +39,23 @@ def _appointment(request, token):
     )
     activate_company_language(request, appt.company)
     return appt
+
+
+def legal(request, kind):
+    from core.countries import COUNTRIES
+
+    kind = kind.upper()
+    if kind not in LegalDocumentKind.values:
+        raise Http404
+    country = request.GET.get("country", "").upper()
+    country = country if country in COUNTRIES else ""
+    if country and not request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME):
+        translation.activate(COUNTRIES[country].language)
+        request.LANGUAGE_CODE = translation.get_language()
+    doc = resolve_document(kind, country, translation.get_language(), version=request.GET.get("v", "")[:20])
+    if doc is None:
+        raise Http404
+    return render(request, "public/legal.html", {"doc": doc, "country": country})
 
 
 def company_home(request, slug):
@@ -81,7 +99,8 @@ def book(request, slug, service_id):
     if timezone.is_naive(start_at):
         raise Http404
     worker_id = request.GET.get("worker") or None
-    form = BookingForm(request.POST or None, service=service)
+    documents = current_documents(company.country, translation.get_language())
+    form = BookingForm(request.POST or None, service=service, documents=documents)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
@@ -98,6 +117,7 @@ def book(request, slug, service_id):
                     client_notes=data["client_notes"],
                     gdpr_consent=data["gdpr_consent"],
                     booking_channel=BookingChannel.WEB_WIDGET,
+                    consent=evidence_from_request(request, documents, form.fields["gdpr_consent"].label),
                 )
             )
         except BookingError as exc:

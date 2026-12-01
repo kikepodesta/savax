@@ -13,6 +13,7 @@ from .models import (
     Client,
     Company,
     CustomUser,
+    LegalDocument,
     MessageTemplate,
     Package,
     PaymentProvider,
@@ -130,3 +131,65 @@ class MessageTemplateAdmin(admin.ModelAdmin):
             raise PermissionDenied
         msg = render_message(obj.key, obj.channel, obj.country, obj.language, SAMPLE_CONTEXT)
         return HttpResponse(msg.html or msg.text, content_type="text/html" if msg.html else "text/plain")
+
+
+@admin.register(LegalDocument)
+class LegalDocumentAdmin(admin.ModelAdmin):
+    list_display = ("kind", "version", "country_label", "language_label", "effective_at", "is_active", "accepted")
+    list_filter = ("kind", "country", "language", "is_active")
+    search_fields = ("title", "version", "body")
+    readonly_fields = ("content_hash", "created_at", "public_link")
+    actions = ["duplicate_as_new_version"]
+
+    @admin.display(description=_("País"))
+    def country_label(self, obj):
+        return obj.get_country_display() or _("Por defecto")
+
+    @admin.display(description=_("Idioma"))
+    def language_label(self, obj):
+        return obj.get_language_display() or _("Cualquiera")
+
+    @admin.display(description=_("Aceptaciones"))
+    def accepted(self, obj):
+        return obj.acceptances.count()
+
+    @admin.display(description=_("Página pública"))
+    def public_link(self, obj):
+        from urllib.parse import urlencode
+
+        if not obj.pk:
+            return "—"
+        url = (
+            reverse("public:legal", args=[obj.kind.lower()])
+            + "?"
+            + urlencode({"country": obj.country, "v": obj.version})
+        )
+        return format_html('<a href="{}" target="_blank">{}</a>', url, url)
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = list(super().get_readonly_fields(request, obj))
+        if obj and obj.acceptances.exists():
+            # Accepted text is legal evidence: publish changes as a new version instead.
+            fields += ["kind", "country", "language", "version", "title", "body", "effective_at"]
+        return fields
+
+    def has_delete_permission(self, request, obj=None):
+        if obj and obj.acceptances.exists():
+            return False
+        return super().has_delete_permission(request, obj)
+
+    @admin.action(description=_("Duplicar como nueva versión (borrador inactivo)"))
+    def duplicate_as_new_version(self, request, queryset):
+        from django.utils import timezone
+
+        for doc in queryset:
+            LegalDocument.objects.create(
+                kind=doc.kind,
+                country=doc.country,
+                language=doc.language,
+                version=f"{doc.version}-{timezone.now():%Y%m%d%H%M}"[:20],
+                title=doc.title,
+                body=doc.body,
+                is_active=False,
+            )
+        self.message_user(request, _("Copias creadas como inactivas: edita versión y texto y actívalas."))

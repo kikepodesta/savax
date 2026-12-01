@@ -8,7 +8,7 @@ from booking.models import TimeRange
 from booking.services.vertical_rules import allowed_policies
 from core.models import BaseRule, Company, CustomUser, Modality, PaymentPolicy, ScheduleException, Service, Worker
 
-RESERVED_SLUGS = {"b", "panel", "gestion", "api", "admin", "static", "i18n", "healthz"}
+RESERVED_SLUGS = {"b", "panel", "gestion", "api", "admin", "static", "media", "legal", "i18n", "healthz"}
 PROHIBITED_KEYWORDS = ("sexual", "erótico", "erotico", "escort", "adult", "cura garantizada", "garantizado 100%")
 
 
@@ -22,10 +22,58 @@ class BookingForm(forms.Form):
         label=_("Acepto el tratamiento de mis datos para gestionar la cita (RGPD)."), required=True
     )
 
-    def __init__(self, *args, service: Service, **kwargs):
+    terms_doc = forms.CharField(required=False, widget=forms.HiddenInput)
+    privacy_doc = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, service: Service, documents=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["modality"].choices = [c for c in Modality.choices if c[0] in service.allowed_modalities]
-        self.fields["gdpr_consent"].label = service.company.country_config.privacy_consent
+        self.documents = documents or {}
+        self.fields["gdpr_consent"].label = consent_label(service.company, self.documents)
+        for kind, name in (("TERMS", "terms_doc"), ("PRIVACY", "privacy_doc")):
+            doc = self.documents.get(kind)
+            self.fields[name].initial = str(doc.id) if doc else ""
+
+    def clean(self):
+        cleaned = super().clean()
+        for kind, name in (("TERMS", "terms_doc"), ("PRIVACY", "privacy_doc")):
+            doc = self.documents.get(kind)
+            submitted = cleaned.get(name) or ""
+            if submitted and submitted != (str(doc.id) if doc else ""):
+                self.data = self.data.copy()
+                self.data[name] = str(doc.id) if doc else ""
+                raise forms.ValidationError(
+                    _("Hemos actualizado los términos legales mientras reservabas. Revísalos y vuelve a aceptarlos.")
+                )
+        return cleaned
+
+
+def legal_url(kind: str, company, doc=None) -> str:
+    from urllib.parse import urlencode
+
+    from django.urls import reverse
+
+    params = {"country": company.country}
+    if doc:
+        params["v"] = doc.version
+    return reverse("public:legal", args=[kind.lower()]) + "?" + urlencode(params)
+
+
+def consent_label(company, documents):
+    """Country privacy statement + links (new tab) to the SAVAX T&C and privacy policy in force."""
+    from django.utils.html import conditional_escape, format_html
+    from django.utils.safestring import mark_safe
+
+    def link(kind, text):
+        return format_html(
+            '<a href="{}" target="_blank" rel="noopener">{}</a>', legal_url(kind, company, documents.get(kind)), text
+        )
+
+    sentence = conditional_escape(_("He leído y acepto los %(terms)s y la %(privacy)s de SAVAX.")) % {
+        "terms": link("TERMS", _("Términos y condiciones")),
+        "privacy": link("PRIVACY", _("Política de privacidad")),
+    }
+    return format_html("{} {}", company.country_config.privacy_consent, mark_safe(sentence))
 
 
 class CheckoutForm(forms.Form):

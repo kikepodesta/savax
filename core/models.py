@@ -425,3 +425,51 @@ class MessageTemplate(models.Model):
 
     def __str__(self):
         return f"{self.get_key_display()} · {self.channel} · {self.country or 'default'} · {self.language or '*'}"
+
+
+class LegalDocumentKind(models.TextChoices):
+    TERMS = "TERMS", _("Términos y condiciones")
+    PRIVACY = "PRIVACY", _("Política de privacidad")
+
+
+class LegalDocument(models.Model):
+    """Versioned SAVAX legal text shown to end clients. Resolution like MessageTemplate: country+language -> default."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(_("Documento"), max_length=10, choices=LegalDocumentKind.choices)
+    country = models.CharField(
+        _("País"), max_length=2, choices=Country.choices, blank=True, help_text=_("Vacío = documento por defecto.")
+    )
+    language = models.CharField(
+        _("Idioma"), max_length=10, choices=settings.LANGUAGES, blank=True, help_text=_("Vacío = cualquier idioma.")
+    )
+    version = models.CharField(_("Versión"), max_length=20, help_text=_("Ej.: 1.0, 2026-12."))
+    title = models.CharField(_("Título"), max_length=200)
+    body = models.TextField(_("Contenido (HTML)"))
+    effective_at = models.DateTimeField(
+        _("Vigente desde"), default=timezone.now, help_text=_("Se usa la versión vigente más reciente.")
+    )
+    is_active = models.BooleanField(_("Activo"), default=True)
+    content_hash = models.CharField(_("Huella SHA-256"), max_length=64, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "legal_document"
+        ordering = ["kind", "country", "language", "-effective_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "country", "language", "version"], name="legal_doc_version_uniq")
+        ]
+        verbose_name = _("documento legal")
+        verbose_name_plural = _("documentos legales")
+
+    def __str__(self):
+        return f"{self.get_kind_display()} v{self.version} · {self.country or '*'} · {self.language or '*'}"
+
+    def compute_hash(self) -> str:
+        import hashlib
+
+        return hashlib.sha256(f"{self.title}\n{self.body}".encode()).hexdigest()
+
+    def save(self, *args, **kwargs):
+        self.content_hash = self.compute_hash()
+        super().save(*args, **kwargs)

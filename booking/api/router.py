@@ -2,12 +2,14 @@ from datetime import date, datetime
 from uuid import UUID
 
 from django.shortcuts import get_object_or_404
+from django.utils import translation
 from ninja import Router
 from ninja_jwt.authentication import JWTAuth
 
 from booking.models import Appointment, AppointmentStatus, BookingChannel
 from booking.services import AvailabilityEngine, BookingRequest, BookingService, PaymentService, WaitlistService
 from booking.services.exceptions import BookingError, SlotUnavailableError
+from booking.services.legal import current_documents, evidence_from_request
 from booking.services.mercadopago import MercadoPagoService, MercadoPagoSignatureError
 from booking.services.notifications import manage_url, pay_url
 from booking.services.payments import WebhookSignatureError
@@ -65,6 +67,11 @@ def create_booking(request, slug: str, payload: BookingIn):
                 client_notes=payload.client_notes,
                 gdpr_consent=payload.gdpr_consent,
                 booking_channel=BookingChannel.WEB_WIDGET,
+                consent=evidence_from_request(
+                    request,
+                    current_documents(company.country, translation.get_language()),
+                    "API: gdpr_consent=true",
+                ),
             )
         )
     except SlotUnavailableError as exc:

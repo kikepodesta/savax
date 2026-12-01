@@ -258,6 +258,7 @@ def appointment_detail(request, pk):
         {
             "appt": appt,
             "transactions": appt.transactions.all(),
+            "consents": appt.consents.select_related("document"),
             "manage_path": reverse("public:manage", args=[appt.cancellation_token]),
         },
     )
