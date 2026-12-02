@@ -158,6 +158,15 @@ SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "")
 PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", str(2 * 60 * 60)))
 
 # --- Celery ---
+# Shared cache (rate limits must hold across all uvicorn workers).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": os.environ.get("CACHE_URL", os.environ.get("REDIS_URL", "redis://localhost:6379/1")),
+        "TIMEOUT": 3600,
+    }
+}
+
 CELERY_BROKER_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
