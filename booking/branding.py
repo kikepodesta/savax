@@ -63,8 +63,12 @@ def safe_return_url(company, url: str | None) -> str:
     if _host(url) not in hosts:
         return ""
     candidates = {h for host in hosts for h in (host, f"www.{host}")}
-    if parts.port:
-        candidates |= {f"{h}:{parts.port}" for h in candidates}
+    try:
+        port = parts.port
+    except ValueError:  # e.g. ":99999" or ":abc"
+        return ""
+    if port:
+        candidates |= {f"{h}:{port}" for h in candidates}
     if not url_has_allowed_host_and_scheme(url, allowed_hosts=candidates):
         return ""
     return url

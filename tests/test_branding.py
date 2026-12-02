@@ -134,6 +134,8 @@ def test_return_url_with_port_on_company_host(company):
     company.website = "https://zen.test"
     assert safe_return_url(company, "https://zen.test:8443/reservas")
     assert not safe_return_url(company, "https://evil.test:8443/reservas")
+    assert not safe_return_url(company, "https://zen.test:99999/")
+    assert not safe_return_url(company, "https://zen.test:abc/")
 
 
 def test_internal_back_to_services_keeps_return_destination(client, company):
