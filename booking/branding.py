@@ -52,10 +52,18 @@ def allowed_return_hosts(company) -> set[str]:
 
 def safe_return_url(company, url: str | None) -> str:
     """Only http(s) URLs on the company's own site are accepted (prevents open redirects / phishing links)."""
-    if not url or len(url) > 500:
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    if not url or len(url) > 500 or any(c in url for c in "\\\r\n\t ") or any(ord(c) < 32 for c in url):
         return ""
     parts = urlsplit(url)
-    if parts.scheme not in ("http", "https") or _host(url) not in allowed_return_hosts(company):
+    if parts.scheme not in ("http", "https") or "@" in parts.netloc:
+        return ""
+    hosts = allowed_return_hosts(company)
+    if _host(url) not in hosts:
+        return ""
+    candidates = {h for host in hosts for h in (host, f"www.{host}")}
+    if not url_has_allowed_host_and_scheme(url, allowed_hosts=candidates):
         return ""
     return url
 

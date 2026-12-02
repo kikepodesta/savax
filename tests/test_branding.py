@@ -105,3 +105,17 @@ def test_integration_snippets_use_brand_color(logged, company):
     company.save()
     html = logged.get(reverse("panel:integrate")).content.decode()
     assert 'data-color="#123456"' in html and "background:#123456" in html
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.test\\@zen.test/",
+        "https://zen.test@evil.test/",
+        "https:/\\evil.test",
+        "https://evil.test\\.zen.test",
+    ],
+)
+def test_return_url_rejects_parser_tricks(company, url):
+    company.website = "https://zen.test"
+    assert not safe_return_url(company, url)
