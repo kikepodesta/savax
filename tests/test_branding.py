@@ -134,3 +134,12 @@ def test_return_url_with_port_on_company_host(company):
     company.website = "https://zen.test"
     assert safe_return_url(company, "https://zen.test:8443/reservas")
     assert not safe_return_url(company, "https://evil.test:8443/reservas")
+
+
+def test_internal_back_to_services_keeps_return_destination(client, company):
+    company.website = "https://zen.test"
+    company.return_url = "https://zen.test/#reservas"
+    company.save()
+    client.get(f"/{company.slug}/?return=https://zen.test/precios")
+    html = client.get(f"/{company.slug}/", HTTP_REFERER=f"http://testserver/{company.slug}/s/x/").content.decode()
+    assert 'href="https://zen.test/precios"' in html

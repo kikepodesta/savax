@@ -74,12 +74,18 @@ def _session_key(company) -> str:
     return f"savax_return:{company.id}"
 
 
+def _is_internal_navigation(request) -> bool:
+    referer = request.META.get("HTTP_REFERER", "")
+    return bool(referer) and (urlsplit(referer).netloc or "").lower() == request.get_host().lower()
+
+
 def remember_return(request, company, entry: bool = False) -> None:
-    """Store ``?return=``; a fresh visit to the company page without it starts over from the configured default."""
+    """Store ``?return=``. Arriving at the company page from outside SAVAX without it resets to the default;
+    moving around inside the booking pages (e.g. "← Servicios") keeps the stored destination."""
     url = safe_return_url(company, request.GET.get("return"))
     if url:
         request.session[_session_key(company)] = url
-    elif entry:
+    elif entry and not _is_internal_navigation(request):
         request.session.pop(_session_key(company), None)
 
 
