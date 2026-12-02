@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.template import Context, Engine
+from django.template import Context, Engine, TemplateSyntaxError
 from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.utils import timezone, translation
@@ -54,6 +54,14 @@ def resolve_template(key: str, channel: str, country: str, language: str) -> Mes
             ).exists()
         ):
             return MessageTemplate(key=key, channel=channel, country=scope[0], language=scope[1], **default)
+    return builtin_template(key, channel, country, language)
+
+
+def builtin_template(key: str, channel: str, country: str, language: str) -> MessageTemplate:
+    for scope in candidate_scopes(country, language):
+        default = DEFAULTS.get((key, channel, *scope))
+        if default is not None:
+            return MessageTemplate(key=key, channel=channel, country=scope[0], language=scope[1], **default)
     raise LookupError(f"No message template for {key}/{channel}")
 
 
@@ -67,6 +75,11 @@ _ENGINE = _MessageEngine(libraries={}, loaders=[])
 
 def _render(source: str, context: dict, autoescape: bool) -> str:
     return _ENGINE.from_string(source).render(Context(context, autoescape=autoescape))
+
+
+def validate_template_source(source: str) -> None:
+    """Raises TemplateSyntaxError if an editor's template can't be compiled by the restricted engine."""
+    _ENGINE.from_string(source or "")
 
 
 def email_link_hosts() -> set[str]:
@@ -86,6 +99,16 @@ def common_context() -> dict:
 
 def render_message(key: str, channel: str, country: str, language: str, context: dict) -> RenderedMessage:
     template = resolve_template(key, channel, country, language)
+    try:
+        return _render_template(template, channel, language, context)
+    except TemplateSyntaxError:
+        if template._state.adding:  # already the built-in default
+            raise
+        logger.exception("MessageTemplate %s is invalid; using the built-in default", template.pk)
+        return _render_template(builtin_template(key, channel, country, language), channel, language, context)
+
+
+def _render_template(template: MessageTemplate, channel: str, language: str, context: dict) -> RenderedMessage:
     ctx = {**common_context(), **context}
     subject = " ".join(_render(template.subject, ctx, autoescape=False).split())
     text = _render(template.body_text, ctx, autoescape=False).strip()
@@ -97,7 +120,7 @@ def render_message(key: str, channel: str, country: str, language: str, context:
             html = render_to_string(
                 "emails/layout.html", {**ctx, "body": body, "preheader": preheader, "subject": subject}
             )
-    return RenderedMessage(subject, text, html, template if template.pk else None)
+    return RenderedMessage(subject, text, html, None if template._state.adding else template)
 
 
 def queue_email(key: str, to: str, *, country: str = "", language: str = "", context: dict, company_id=None) -> None:

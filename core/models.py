@@ -384,6 +384,8 @@ class MessageKey(models.TextChoices):
 
 
 class MessageTemplate(models.Model):
+    TEMPLATE_FIELDS = ("subject", "preheader", "body_html", "body_text")
+
     """Admin-editable message copy. Resolution: country+language -> country -> language -> default (blank)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -423,6 +425,21 @@ class MessageTemplate(models.Model):
         ]
         verbose_name = _("plantilla de mensaje")
         verbose_name_plural = _("plantillas de mensajes")
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        from django.template import TemplateSyntaxError
+
+        from booking.services.messaging import validate_template_source
+
+        errors = {}
+        for name in self.TEMPLATE_FIELDS:
+            try:
+                validate_template_source(getattr(self, name))
+            except TemplateSyntaxError as exc:
+                errors[name] = _("Plantilla no válida: %(error)s") % {"error": exc}
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return f"{self.get_key_display()} · {self.channel} · {self.country or 'default'} · {self.language or '*'}"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 10:16+0100\n"
+"POT-Creation-Date: 2026-12-02 10:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -52,11 +52,11 @@ msgstr ""
 msgid "He leído y acepto los %(terms)s y la %(privacy)s de SAVAX."
 msgstr "He leído y acepto los %(terms)s y el %(privacy)s de SAVAX."
 
-#: booking/forms.py:100 core/models.py:432
+#: booking/forms.py:100 core/models.py:449
 msgid "Términos y condiciones"
 msgstr ""
 
-#: booking/forms.py:101 core/models.py:433
+#: booking/forms.py:101 core/models.py:450
 msgid "Política de privacidad"
 msgstr "Aviso de privacidad"
 
@@ -121,7 +121,7 @@ msgstr ""
 msgid "Admite bonos"
 msgstr ""
 
-#: booking/forms.py:197 core/models.py:453 templates/panel/services.html:7
+#: booking/forms.py:197 core/models.py:470 templates/panel/services.html:7
 msgid "Activo"
 msgstr ""
 
@@ -226,8 +226,8 @@ msgstr ""
 msgid "Sector"
 msgstr ""
 
-#: booking/forms.py:314 core/admin.py:72 core/admin.py:147 core/models.py:393
-#: core/models.py:442 templates/panel/company_profile.html:56
+#: booking/forms.py:314 core/admin.py:72 core/admin.py:147 core/models.py:395
+#: core/models.py:459 templates/panel/company_profile.html:56
 msgid "País"
 msgstr ""
 
@@ -764,7 +764,7 @@ msgstr ""
 msgid "Por defecto"
 msgstr ""
 
-#: core/admin.py:76 core/admin.py:151 core/models.py:396 core/models.py:445
+#: core/admin.py:76 core/admin.py:151 core/models.py:398 core/models.py:462
 #: templates/_language.html:2 templates/panel/appointment_detail.html:18
 msgid "Idioma"
 msgstr ""
@@ -945,115 +945,120 @@ msgstr ""
 msgid "Email de acceso cambiado"
 msgstr ""
 
-#: core/models.py:390
+#: core/models.py:392
 msgid "Mensaje"
 msgstr ""
 
-#: core/models.py:391 templates/panel/appointment_detail.html:8
+#: core/models.py:393 templates/panel/appointment_detail.html:8
 msgid "Canal"
 msgstr ""
 
-#: core/models.py:393
+#: core/models.py:395
 msgid "Vacío = plantilla por defecto."
 msgstr ""
 
-#: core/models.py:396 core/models.py:445
+#: core/models.py:398 core/models.py:462
 msgid "Vacío = cualquier idioma."
 msgstr ""
 
-#: core/models.py:398
+#: core/models.py:400
 msgid "Asunto"
 msgstr ""
 
-#: core/models.py:400
+#: core/models.py:402
 msgid "Preencabezado"
 msgstr ""
 
-#: core/models.py:403
+#: core/models.py:405
 msgid "Texto corto que ven los clientes de correo junto al asunto."
 msgstr ""
 
-#: core/models.py:405
+#: core/models.py:407
 msgid "Cuerpo HTML"
 msgstr ""
 
-#: core/models.py:406
+#: core/models.py:408
 msgid "Cuerpo texto"
 msgstr ""
 
-#: core/models.py:406
+#: core/models.py:408
 msgid "Versión texto plano (email) o mensaje de WhatsApp."
 msgstr ""
 
-#: core/models.py:408
+#: core/models.py:410
 msgid "Plantilla de WhatsApp (Meta)"
 msgstr ""
 
-#: core/models.py:411
+#: core/models.py:413
 msgid "Nombre de la plantilla aprobada en Meta."
 msgstr ""
 
-#: core/models.py:413
+#: core/models.py:415
 msgid "Activa"
 msgstr ""
 
-#: core/models.py:424
+#: core/models.py:426
 msgid "plantilla de mensaje"
 msgstr ""
 
-#: core/models.py:425
+#: core/models.py:427
 msgid "plantillas de mensajes"
 msgstr ""
 
-#: core/models.py:440 templates/panel/appointment_detail.html:18
+#: core/models.py:440
+#, python-format
+msgid "Plantilla no válida: %(error)s"
+msgstr ""
+
+#: core/models.py:457 templates/panel/appointment_detail.html:18
 msgid "Documento"
 msgstr ""
 
-#: core/models.py:442
+#: core/models.py:459
 msgid "Vacío = documento por defecto."
 msgstr ""
 
-#: core/models.py:447 templates/panel/appointment_detail.html:18
+#: core/models.py:464 templates/panel/appointment_detail.html:18
 msgid "Versión"
 msgstr ""
 
-#: core/models.py:447
+#: core/models.py:464
 msgid "Ej.: 1.0, 2026-12."
 msgstr ""
 
-#: core/models.py:448
+#: core/models.py:465
 msgid "Título"
 msgstr ""
 
-#: core/models.py:449
+#: core/models.py:466
 msgid "Contenido (HTML)"
 msgstr ""
 
-#: core/models.py:451
+#: core/models.py:468
 msgid "Vigente desde"
 msgstr ""
 
-#: core/models.py:451
+#: core/models.py:468
 msgid "Se usa la versión vigente más reciente."
 msgstr ""
 
-#: core/models.py:454
+#: core/models.py:471
 msgid "Huella SHA-256"
 msgstr ""
 
-#: core/models.py:455
+#: core/models.py:472
 msgid "Publicado"
 msgstr ""
 
-#: core/models.py:464
+#: core/models.py:481
 msgid "documento legal"
 msgstr ""
 
-#: core/models.py:465
+#: core/models.py:482
 msgid "documentos legales"
 msgstr ""
 
-#: core/models.py:495
+#: core/models.py:512
 msgid "Documento publicado: crea una versión nueva en lugar de editarlo."
 msgstr ""
 

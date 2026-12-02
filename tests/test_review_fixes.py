@@ -3,7 +3,6 @@ from datetime import timedelta
 import pytest
 from django.core import mail
 from django.core.exceptions import ValidationError
-from django.template import TemplateSyntaxError
 from django.test import RequestFactory
 from django.urls import reverse
 from django.utils import timezone
@@ -118,9 +117,12 @@ def test_email_templates_cannot_leak_links_or_run_scripts(db):
             ),
         },
     )
-    with pytest.raises(TemplateSyntaxError):
-        render_message(MessageKey.PASSWORD_RESET, "EMAIL", "", "", {"action_url": "http://localhost:8000/r/abc/"})
+    broken = render_message(MessageKey.PASSWORD_RESET, "EMAIL", "", "", {"action_url": "http://localhost:8000/r/abc/"})
+    assert broken.template is None and "contraseña" in broken.subject  # invalid DB template -> built-in default
     tpl = MessageTemplate.objects.get(key=MessageKey.PASSWORD_RESET, country="", language="")
+    with pytest.raises(ValidationError) as exc:
+        tpl.full_clean()
+    assert "body_html" in exc.value.message_dict
     tpl.body_html = tpl.body_html.replace("{{ action_url|upper }}", "")
     tpl.save()
     html = render_message(
