@@ -72,10 +72,13 @@ def _session_key(company) -> str:
     return f"savax_return:{company.id}"
 
 
-def remember_return(request, company) -> None:
+def remember_return(request, company, entry: bool = False) -> None:
+    """Store ``?return=``; a fresh visit to the company page without it starts over from the configured default."""
     url = safe_return_url(company, request.GET.get("return"))
     if url:
         request.session[_session_key(company)] = url
+    elif entry:
+        request.session.pop(_session_key(company), None)
 
 
 def return_url_for(request, company) -> str:

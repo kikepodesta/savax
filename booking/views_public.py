@@ -32,10 +32,10 @@ def home(request):
     return render(request, "public/home.html")
 
 
-def _company(request, slug):
+def _company(request, slug, entry=False):
     company = get_object_or_404(Company, slug=slug)
     activate_company_language(request, company)
-    remember_return(request, company)
+    remember_return(request, company, entry=entry)
     return company
 
 
@@ -71,7 +71,7 @@ def legal_document(request, pk):
 
 
 def company_home(request, slug):
-    company = _company(request, slug)
+    company = _company(request, slug, entry=True)
     services = Service.objects.filter(company_id=company.id, is_active=True)
     return render(request, "public/company.html", {"company": company, "services": services})
 

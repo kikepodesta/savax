@@ -119,3 +119,12 @@ def test_integration_snippets_use_brand_color(logged, company):
 def test_return_url_rejects_parser_tricks(company, url):
     company.website = "https://zen.test"
     assert not safe_return_url(company, url)
+
+
+def test_new_visit_without_return_drops_previous_destination(client, company):
+    company.website = "https://zen.test"
+    company.return_url = "https://zen.test/#reservas"
+    company.save()
+    client.get(f"/{company.slug}/?return=https://zen.test/precios")
+    html = client.get(f"/{company.slug}/").content.decode()
+    assert 'href="https://zen.test/precios"' not in html and 'href="https://zen.test/#reservas"' in html
