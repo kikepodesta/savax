@@ -21,6 +21,7 @@ from booking.models import (
     WaitlistEntry,
     WaitlistStatus,
 )
+from booking.services.legal import ConsentEvidence, record_consents
 from core.models import Client, Company, Modality, Package, PackageStatus, PaymentPolicy, Service, Tool, Worker
 
 from .availability import AvailabilityEngine
@@ -55,6 +56,7 @@ class BookingRequest:
     client_notes: str = ""
     gdpr_consent: bool = False
     collect_payment_online: bool = True
+    consent: "ConsentEvidence | None" = None
 
 
 @dataclass
@@ -179,6 +181,9 @@ class BookingService:
                     gross_amount=0,
                     currency=service.currency,
                 )
+
+            if req.gdpr_consent and req.consent is not None:
+                record_consents(appointment, req.consent)
 
             side_effects = self._schedule_side_effects(appointment)
 

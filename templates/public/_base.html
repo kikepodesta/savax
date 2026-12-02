@@ -1,6 +1,8 @@
-{% extends "base.html" %}{% load tz static i18n %}
+{% extends "base.html" %}{% load tz static i18n savax %}
 {% block title %}{{ company.business_name }} · {% translate "Reserva online" %}{% endblock %}
-{% block header %}<a class="biz-name" href="{% url 'public:company' company.slug %}">{{ company.business_name }}</a><nav class="links">{% include "_language.html" %}</nav>{% endblock %}
+{% block head %}{% brand_style company %}{% endblock %}
+{% block header %}<a class="biz-name" href="{% url 'public:company' company.slug %}">{% if company.logo %}<img class="biz-logo" src="{{ company.logo.url }}" alt="{{ company.business_name }}">{% else %}{{ company.business_name }}{% endif %}</a>
+<nav class="links">{% return_url company as back_url %}{% if back_url %}<a class="back-site" href="{{ back_url }}">{% include "_icon.html" with name="arrow-left" size=15 %} {{ back_url|url_host }}</a>{% endif %}{% include "_language.html" %}</nav>{% endblock %}
 {% block main_class %}narrow{% endblock %}
 {% block content %}{% timezone company.timezone %}{% block body %}{% endblock %}{% endtimezone %}
 <p class="powered">{% translate "Reservas con" %} <a href="/"><img src="{% static 'img/savax_logo.svg' %}" alt="SAVAX"></a></p>{% endblock %}

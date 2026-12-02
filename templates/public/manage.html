@@ -11,7 +11,7 @@
 {% blocktranslate with until=appt.hold_expires_at|time:"H:i" %}Hueco reservado para ti hasta las <strong>{{ until }}</strong>.{% endblocktranslate %}
 </div>
 {% if needs_payment %}<a class="btn" href="{% url 'public:pay' appt.cancellation_token %}">{% translate "Completar pago" %}</a>
-{% else %}<form method="post" action="{% url 'public:confirm_hold' appt.cancellation_token %}" class="inline">{% csrf_token %}<button>{% translate "Confirmar reserva" %}</button></form>{% endif %}
+{% else %}<form method="post" action="{% url 'public:confirm_hold' appt.cancellation_token %}">{% csrf_token %}{% if consent_form %}{% include "_form.html" with form=consent_form %}{% endif %}<button>{% translate "Confirmar reserva" %}</button></form>{% endif %}
 {% elif appt.status == "CANCELLED_COMPANY" and appt.cancellation_reason == "HOLD_EXPIRED" %}
 <div class="notice">{% translate "La reserva provisional caducó." %} <a href="{% url 'public:slots' company.slug appt.service.id %}">{% translate "Elige otro horario" %}</a>.</div>
 {% endif %}
@@ -25,5 +25,8 @@
 </div>
 {% endif %}
 </div>
+{% return_url company as back_url %}{% if back_url %}
+<a class="btn lg" style="width:100%;margin-bottom:.8rem" href="{{ back_url }}">{% include "_icon.html" with name="arrow-left" size=16 %} {% blocktranslate with name=company.business_name %}Volver a {{ name }}{% endblocktranslate %}</a>
+{% endif %}
 <p class="muted" style="text-align:center">{% translate "Guarda este enlace para gestionar tu cita." %}</p>
 {% endblock %}

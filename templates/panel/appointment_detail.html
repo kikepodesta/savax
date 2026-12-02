@@ -13,6 +13,12 @@
 {% for t in transactions %}<tr><td>{{ t.get_payment_method_display }}</td><td><span class="badge {{ t.payment_status }}">{{ t.get_payment_status_display }}</span></td><td>{{ t.gross_amount|money:t.currency }}</td><td>{{ t.platform_fee|money:t.currency }}</td><td>{{ t.net_company_amount|money:t.currency }}</td><td class="muted">{% if t.waiver_accepted_at %}{{ t.waiver_accepted_at|date:"j M H:i" }} · {{ t.waiver_ip_address }}{% else %}—{% endif %}</td></tr>{% endfor %}
 </table>
 {% endif %}
+{% if consents %}
+<h3 style="margin-top:1.4rem">{% translate "Consentimientos legales" %}</h3>
+<table><tr><th>{% translate "Documento" %}</th><th>{% translate "Versión" %}</th><th>{% translate "Aceptado" %}</th><th>IP</th><th>{% translate "Idioma" %}</th></tr>
+{% for c in consents %}<tr><td>{% if c.document_id %}<a href="{% url 'public:legal_document' c.document_id %}" target="_blank" rel="noopener">{{ c.get_kind_display }}</a>{% else %}{{ c.get_kind_display }}{% endif %}</td><td>{{ c.version|default:"—" }}</td><td>{{ c.accepted_at|date:"j M Y H:i:s" }}</td><td class="muted">{{ c.ip_address|default:"—" }}</td><td class="muted">{{ c.language }}</td></tr>{% endfor %}
+</table>
+{% endif %}
 <div class="row" style="margin-top:1.2rem">
 {% if appt.status == "CONFIRMED" or appt.status == "IN_PROGRESS" %}
 <form method="post" action="{% url 'panel:appointment_action' appt.id 'complete' %}">{% csrf_token %}<button>{% translate "Marcar completada" %}</button></form>

@@ -4,20 +4,28 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
 from django.db import transaction
 from django.db.models import Count, Max, Min, Q
 from django.http import Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from booking.forms import BaseRuleForm, ManualBookingForm, ScheduleExceptionForm, ServiceForm, SignupForm
-from booking.models import Appointment, AppointmentStatus, BookingChannel, WaitlistEntry
+from booking.forms import (
+    AccountForm,
+    BaseRuleForm,
+    CompanyProfileForm,
+    ManualBookingForm,
+    ScheduleExceptionForm,
+    ServiceForm,
+    SignupForm,
+)
+from booking.models import Appointment, AppointmentStatus, BookingChannel, ConsentRecord, WaitlistEntry
 from booking.services import BookingRequest, BookingService, PaymentService
 from booking.services.exceptions import BookingError
 from booking.services.mercadopago import MercadoPagoService
@@ -28,6 +36,7 @@ from core.models import (
     Client,
     Company,
     CustomUser,
+    MessageKey,
     PaymentProvider,
     Plan,
     PlanName,
@@ -57,6 +66,29 @@ def company_required(view):
     return wrapper
 
 
+def send_account_email(key, user, company, path, to=None, **extra):
+    from django.utils import translation
+
+    from booking.services.messaging import queue_email
+
+    transaction.on_commit(
+        lambda: queue_email(
+            key,
+            to or user.email,
+            country=company.country if company else "",
+            language=translation.get_language() or "",
+            context={
+                "user_name": user.first_name or user.email,
+                "business_name": company.business_name if company else "",
+                "booking_url": settings.SITE_URL + reverse("public:company", args=[company.slug]) if company else "",
+                "action_url": settings.SITE_URL + path,
+                **extra,
+            },
+            company_id=company.id if company else None,
+        )
+    )
+
+
 def signup(request):
     form = SignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -74,6 +106,7 @@ def signup(request):
             )
             Worker.objects.create(company=company, user=user, name=d["owner_name"], role=WorkerRole.OWNER)
         login(request, user)
+        send_account_email(MessageKey.WELCOME, user, company, reverse("panel:agenda"))
         messages.success(request, _("Cuenta creada. Configura tus horarios y servicios."))
         return redirect("panel:schedule")
     return render(request, "panel/signup.html", {"form": form})
@@ -177,7 +210,8 @@ def integrate(request):
         "panel/integrate.html",
         {
             "booking_url": site + reverse("public:company", args=[company.slug]),
-            "widget_js_url": site + static("js/savax-widget.js"),
+            "widget_js_url": site + reverse("widget_js"),
+            "company": company,
         },
     )
 
@@ -223,6 +257,9 @@ def appointment_detail(request, pk):
         {
             "appt": appt,
             "transactions": appt.transactions.all(),
+            "consents": ConsentRecord.objects.filter(company_id=request.company.id, appointment=appt).select_related(
+                "document"
+            ),
             "manage_path": reverse("public:manage", args=[appt.cancellation_token]),
         },
     )
@@ -404,3 +441,57 @@ def payments_refresh(request):
     except BookingError as exc:
         messages.error(request, str(exc))
     return redirect("panel:payments")
+
+
+@company_required
+def company_profile(request):
+    form = CompanyProfileForm(request.POST or None, request.FILES or None, instance=request.company)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, _("Datos de la empresa guardados."))
+        return redirect("panel:company_profile")
+    return render(request, "panel/company_profile.html", {"form": form, "section": "company"})
+
+
+@company_required
+def account(request):
+    action = request.POST.get("action") if request.method == "POST" else None
+    profile_form = AccountForm(request.POST if action == "profile" else None, instance=request.user)
+    password_form = PasswordChangeForm(request.user, request.POST if action == "password" else None)
+    if action == "profile" and profile_form.is_valid():
+        email_changed, old_email = profile_form.email_changed, profile_form.old_email
+        user = profile_form.save()
+        if email_changed:
+            from django.utils.formats import date_format
+
+            send_account_email(
+                MessageKey.EMAIL_CHANGED,
+                user,
+                request.company,
+                reverse("panel:account"),
+                to=old_email,
+                new_email=user.email,
+                changed_at=date_format(timezone.localtime(), "DATETIME_FORMAT"),
+            )
+        messages.success(request, _("Tus datos se han actualizado."))
+        return redirect("panel:account")
+    if action == "password" and password_form.is_valid():
+        user = password_form.save()
+        update_session_auth_hash(request, user)
+        notify_password_changed(user, request.company)
+        messages.success(request, _("Contraseña actualizada."))
+        return redirect("panel:account")
+    return render(
+        request,
+        "panel/account.html",
+        {"profile_form": profile_form, "password_form": password_form, "section": "account"},
+    )
+
+
+def notify_password_changed(user, company):
+    from django.utils.formats import date_format
+
+    changed_at = date_format(timezone.localtime(), "DATETIME_FORMAT")
+    send_account_email(
+        MessageKey.PASSWORD_CHANGED, user, company, reverse("panel:password_reset"), changed_at=changed_at
+    )

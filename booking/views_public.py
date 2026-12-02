@@ -4,29 +4,38 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from booking.forms import BookingForm, CheckoutForm, WaitlistForm
+from booking.branding import remember_return
+from booking.forms import BookingForm, CheckoutForm, HoldConsentForm, WaitlistForm
 from booking.models import Appointment, AppointmentStatus, BookingChannel, WaitlistEntry, WaitlistStatus
 from booking.services import AvailabilityEngine, BookingRequest, BookingService, PaymentService, WaitlistService
 from booking.services.exceptions import BookingError
+from booking.services.legal import (
+    current_documents,
+    evidence_from_request,
+    has_consents,
+    record_consents_once,
+    resolve_document,
+)
 from booking.services.mercadopago import MercadoPagoService
 from booking.services.payments import get_active_provider
 from booking.services.vertical_rules import SPIRITUAL_DISCLAIMER, amount_due, requires_disclaimer
 from booking.utils import client_ip, date_strip, local_today, parse_date
 from core.middleware import activate_company_language
-from core.models import Company, PaymentPolicy, ProviderType, Service, Worker
+from core.models import Company, LegalDocument, LegalDocumentKind, PaymentPolicy, ProviderType, Service, Worker
 
 
 def home(request):
     return render(request, "public/home.html")
 
 
-def _company(request, slug):
+def _company(request, slug, entry=False):
     company = get_object_or_404(Company, slug=slug)
     activate_company_language(request, company)
+    remember_return(request, company, entry=entry)
     return company
 
 
@@ -38,8 +47,31 @@ def _appointment(request, token):
     return appt
 
 
+def legal(request, kind):
+    from core.countries import COUNTRIES
+
+    kind = kind.upper()
+    if kind not in LegalDocumentKind.values:
+        raise Http404
+    country = request.GET.get("country", "").upper()
+    country = country if country in COUNTRIES else ""
+    if country and not request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME):
+        translation.activate(COUNTRIES[country].language)
+        request.LANGUAGE_CODE = translation.get_language()
+    doc = resolve_document(kind, country, translation.get_language())
+    if doc is None:
+        raise Http404
+    return render(request, "public/legal.html", {"doc": doc, "country": country})
+
+
+def legal_document(request, pk):
+    """Exact document by id (any version, also retired ones): what a consent record points to."""
+    doc = get_object_or_404(LegalDocument, pk=pk)
+    return render(request, "public/legal.html", {"doc": doc, "country": doc.country, "exact": True})
+
+
 def company_home(request, slug):
-    company = _company(request, slug)
+    company = _company(request, slug, entry=True)
     services = Service.objects.filter(company_id=company.id, is_active=True)
     return render(request, "public/company.html", {"company": company, "services": services})
 
@@ -79,7 +111,8 @@ def book(request, slug, service_id):
     if timezone.is_naive(start_at):
         raise Http404
     worker_id = request.GET.get("worker") or None
-    form = BookingForm(request.POST or None, service=service)
+    documents = current_documents(company.country, translation.get_language())
+    form = BookingForm(request.POST or None, service=service, documents=documents)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
@@ -96,6 +129,7 @@ def book(request, slug, service_id):
                     client_notes=data["client_notes"],
                     gdpr_consent=data["gdpr_consent"],
                     booking_channel=BookingChannel.WEB_WIDGET,
+                    consent=evidence_from_request(request, documents, form.fields["gdpr_consent"].label),
                 )
             )
         except BookingError as exc:
@@ -143,6 +177,10 @@ def manage(request, token):
     active = appt.status in (AppointmentStatus.CONFIRMED, AppointmentStatus.HOLD)
     hold_alive = appt.status == AppointmentStatus.HOLD and appt.hold_expires_at > timezone.now()
     waitlist_entry = WaitlistEntry.objects.filter(hold_appointment=appt, status=WaitlistStatus.NOTIFIED).first()
+    needs_payment = hold_alive and appt.payment_policy != PaymentPolicy.FREE
+    consent_form = None
+    if hold_alive and not needs_payment and not has_consents(appt):
+        consent_form = _hold_consent_form(None, appt)
     return render(
         request,
         "public/manage.html",
@@ -154,7 +192,8 @@ def manage(request, token):
             "can_cancel": active and appt.start_at > timezone.now(),
             "within_window": svc.is_within_cancel_window(appt),
             "can_reschedule": appt.status == AppointmentStatus.CONFIRMED and svc.is_within_cancel_window(appt),
-            "needs_payment": hold_alive and appt.payment_policy != PaymentPolicy.FREE,
+            "needs_payment": needs_payment,
+            "consent_form": consent_form,
             "transactions": appt.transactions.all(),
         },
     )
@@ -196,9 +235,20 @@ def reschedule(request, token):
     )
 
 
+def _hold_consent_form(data, appt):
+    documents = current_documents(appt.company.country, translation.get_language())
+    return HoldConsentForm(data, company=appt.company, documents=documents)
+
+
 @require_POST
 def confirm_hold(request, token):
     appt = _appointment(request, token)
+    if appt.status == AppointmentStatus.HOLD and not has_consents(appt):
+        form = _hold_consent_form(request.POST, appt)
+        if not form.is_valid():
+            messages.error(request, " ".join(form.non_field_errors()) or _("Debes aceptar las condiciones."))
+            return redirect("public:manage", token=token)
+        record_consents_once(appt, evidence_from_request(request, form.documents, form.fields["gdpr_consent"].label))
     try:
         BookingService().confirm_free_hold(appt)
     except BookingError as exc:
@@ -214,15 +264,22 @@ def pay(request, token):
     if appt.status != AppointmentStatus.HOLD or appt.hold_expires_at <= timezone.now():
         return redirect("public:manage", token=token)
     disclaimer = requires_disclaimer(company)
+    needs_consent = not has_consents(appt)
     form = CheckoutForm(
         request.POST or None,
         require_disclaimer=disclaimer,
         disclaimer_text=SPIRITUAL_DISCLAIMER,
         waiver_text=company.country_config.cancellation_waiver,
+        consent_company=company if needs_consent else None,
+        consent_documents=current_documents(company.country, translation.get_language()) if needs_consent else None,
     )
     checkout = None
     provider = get_active_provider(company)
     if request.method == "POST" and form.is_valid():
+        if needs_consent:
+            record_consents_once(
+                appt, evidence_from_request(request, form.documents, form.fields["gdpr_consent"].label)
+            )
         try:
             if provider is not None and provider.provider_type == ProviderType.MERCADO_PAGO:
                 mp_checkout = MercadoPagoService().create_checkout(
