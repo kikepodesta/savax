@@ -128,3 +128,9 @@ def test_new_visit_without_return_drops_previous_destination(client, company):
     client.get(f"/{company.slug}/?return=https://zen.test/precios")
     html = client.get(f"/{company.slug}/").content.decode()
     assert 'href="https://zen.test/precios"' not in html and 'href="https://zen.test/#reservas"' in html
+
+
+def test_return_url_with_port_on_company_host(company):
+    company.website = "https://zen.test"
+    assert safe_return_url(company, "https://zen.test:8443/reservas")
+    assert not safe_return_url(company, "https://evil.test:8443/reservas")
