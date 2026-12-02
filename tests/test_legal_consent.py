@@ -71,8 +71,10 @@ def test_booking_form_links_open_new_tab(client, company, docs, worker):
     html = client.get(
         reverse("public:book", args=[company.slug, service.id]) + "?" + urlencode({"start": slot.start_at.isoformat()})
     ).content.decode()
-    assert 'href="/legal/terms/?country=ES&amp;v=1.0" target="_blank" rel="noopener"' in html
-    assert "/legal/privacy/?country=ES" in html
+    terms = resolve_document("TERMS", "ES", "es")
+    privacy = resolve_document("PRIVACY", "ES", "es")
+    assert f'href="/legal/d/{terms.id}/" target="_blank" rel="noopener"' in html
+    assert f"/legal/d/{privacy.id}/" in html
 
 
 def test_booking_stores_consent_evidence(client, company, docs, worker):
@@ -101,7 +103,8 @@ def test_argentina_booking_uses_country_privacy(client, company, docs, worker):
 
 def test_new_version_while_booking_requires_reaccept(client, company, docs, worker):
     service = make_service(company)
-    old_terms = str(resolve_document("TERMS", "ES", "es").id)
+    old = resolve_document("TERMS", "ES", "es")
+    old_terms = f"{old.id}:{old.content_hash}"
     LegalDocument.objects.create(kind="TERMS", version="1.1", title="T", body="updated")
     resp, _url = _book(client, company, service, terms_doc=old_terms)
     assert resp.status_code == 200 and not ConsentRecord.objects.exists()
@@ -111,8 +114,12 @@ def test_new_version_while_booking_requires_reaccept(client, company, docs, work
 def test_legal_page_and_version(client, docs):
     resp = client.get("/legal/privacy/?country=MX")
     assert resp.status_code == 200 and "Aviso de privacidad" in resp.content.decode()
-    assert client.get("/legal/terms/?v=9.9").status_code == 404
     assert client.get("/legal/nope/").status_code == 404
+    old = resolve_document("TERMS", "ES", "es")
+    old.is_active = False
+    old.save()
+    resp = client.get(f"/legal/d/{old.id}/")
+    assert resp.status_code == 200 and "Versión archivada" in resp.content.decode()
 
 
 def test_accepted_document_is_locked_in_admin(client, company, docs, worker):
@@ -125,6 +132,6 @@ def test_accepted_document_is_locked_in_admin(client, company, docs, worker):
     client.force_login(admin)
     html = client.get(reverse("admin:core_legaldocument_change", args=[doc.pk])).content.decode()
     assert 'name="body"' not in html
-    unused = LegalDocument.objects.get(kind="PRIVACY", country="MX")
-    html = client.get(reverse("admin:core_legaldocument_change", args=[unused.pk])).content.decode()
+    draft = LegalDocument.objects.create(kind="PRIVACY", version="2.0", title="Draft", body="x", is_active=False)
+    html = client.get(reverse("admin:core_legaldocument_change", args=[draft.pk])).content.decode()
     assert 'name="body"' in html

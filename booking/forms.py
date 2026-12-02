@@ -12,39 +12,67 @@ RESERVED_SLUGS = {"b", "panel", "gestion", "api", "admin", "static", "media", "l
 PROHIBITED_KEYWORDS = ("sexual", "erótico", "erotico", "escort", "adult", "cura garantizada", "garantizado 100%")
 
 
-class BookingForm(forms.Form):
+CONSENT_FIELDS = (("TERMS", "terms_doc"), ("PRIVACY", "privacy_doc"))
+
+
+def _doc_token(doc) -> str:
+    return f"{doc.id}:{doc.content_hash}" if doc else ""
+
+
+class LegalConsentMixin:
+    """Consent checkbox linking the SAVAX legal documents in force, pinned to their id + content hash."""
+
+    def setup_consent(self, company, documents):
+        self.documents = documents or {}
+        self.fields["gdpr_consent"] = forms.BooleanField(required=True, label=consent_label(company, self.documents))
+        for kind, name in CONSENT_FIELDS:
+            self.fields[name] = forms.CharField(
+                required=False, widget=forms.HiddenInput, initial=_doc_token(self.documents.get(kind))
+            )
+
+    def check_consent_versions(self, cleaned):
+        stale = [
+            name
+            for kind, name in CONSENT_FIELDS
+            if cleaned.get(name) and cleaned[name] != _doc_token(self.documents.get(kind))
+        ]
+        if stale:
+            data = self.data.copy()
+            for kind, name in CONSENT_FIELDS:
+                data[name] = _doc_token(self.documents.get(kind))
+            data.pop("gdpr_consent", None)
+            self.data = data
+            raise forms.ValidationError(
+                _("Hemos actualizado los términos legales mientras reservabas. Revísalos y vuelve a aceptarlos.")
+            )
+
+
+class HoldConsentForm(LegalConsentMixin, forms.Form):
+    def __init__(self, *args, company, documents, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.setup_consent(company, documents)
+
+    def clean(self):
+        cleaned = super().clean()
+        self.check_consent_versions(cleaned)
+        return cleaned
+
+
+class BookingForm(LegalConsentMixin, forms.Form):
     client_name = forms.CharField(label=_("Nombre completo"), max_length=160)
     client_phone = forms.CharField(label=_("Teléfono"), max_length=30)
     client_email = forms.EmailField(label=_("Email"), required=False)
     modality = forms.ChoiceField(label=_("Modalidad"), choices=Modality.choices)
     client_notes = forms.CharField(label=_("Notas"), required=False, widget=forms.Textarea(attrs={"rows": 2}))
-    gdpr_consent = forms.BooleanField(
-        label=_("Acepto el tratamiento de mis datos para gestionar la cita (RGPD)."), required=True
-    )
-
-    terms_doc = forms.CharField(required=False, widget=forms.HiddenInput)
-    privacy_doc = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, service: Service, documents=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["modality"].choices = [c for c in Modality.choices if c[0] in service.allowed_modalities]
-        self.documents = documents or {}
-        self.fields["gdpr_consent"].label = consent_label(service.company, self.documents)
-        for kind, name in (("TERMS", "terms_doc"), ("PRIVACY", "privacy_doc")):
-            doc = self.documents.get(kind)
-            self.fields[name].initial = str(doc.id) if doc else ""
+        self.setup_consent(service.company, documents)
 
     def clean(self):
         cleaned = super().clean()
-        for kind, name in (("TERMS", "terms_doc"), ("PRIVACY", "privacy_doc")):
-            doc = self.documents.get(kind)
-            submitted = cleaned.get(name) or ""
-            if submitted and submitted != (str(doc.id) if doc else ""):
-                self.data = self.data.copy()
-                self.data[name] = str(doc.id) if doc else ""
-                raise forms.ValidationError(
-                    _("Hemos actualizado los términos legales mientras reservabas. Revísalos y vuelve a aceptarlos.")
-                )
+        self.check_consent_versions(cleaned)
         return cleaned
 
 
@@ -53,10 +81,9 @@ def legal_url(kind: str, company, doc=None) -> str:
 
     from django.urls import reverse
 
-    params = {"country": company.country}
     if doc:
-        params["v"] = doc.version
-    return reverse("public:legal", args=[kind.lower()]) + "?" + urlencode(params)
+        return reverse("public:legal_document", args=[doc.id])
+    return reverse("public:legal", args=[kind.lower()]) + "?" + urlencode({"country": company.country})
 
 
 def consent_label(company, documents):
@@ -76,18 +103,36 @@ def consent_label(company, documents):
     return format_html("{} {}", company.country_config.privacy_consent, mark_safe(sentence))
 
 
-class CheckoutForm(forms.Form):
+class CheckoutForm(LegalConsentMixin, forms.Form):
     waiver = forms.BooleanField(
         required=True,
         label=_("Acepto la política de cancelación del servicio."),
     )
 
-    def __init__(self, *args, require_disclaimer: bool = False, disclaimer_text: str = "", waiver_text=None, **kwargs):
+    def __init__(
+        self,
+        *args,
+        require_disclaimer: bool = False,
+        disclaimer_text: str = "",
+        waiver_text=None,
+        consent_company=None,
+        consent_documents=None,
+        **kwargs,
+    ):
         super().__init__(*args, **kwargs)
         if waiver_text:
             self.fields["waiver"].label = waiver_text
         if require_disclaimer:
             self.fields["disclaimer"] = forms.BooleanField(required=True, label=disclaimer_text)
+        self.needs_consent = consent_company is not None
+        if self.needs_consent:
+            self.setup_consent(consent_company, consent_documents)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.needs_consent:
+            self.check_consent_versions(cleaned)
+        return cleaned
 
 
 class WaitlistForm(forms.Form):
@@ -357,8 +402,14 @@ class CompanyProfileForm(forms.ModelForm):
         )
         self._old_logo = self.instance.logo.name if self.instance.logo else ""
         self.fields["logo"].help_text = _("PNG, JPG o WebP de hasta 2 MB. Mejor horizontal y con fondo transparente.")
-        self.fields["min_advance_booking_mins"].min_value = 0
-        self.fields["no_show_threshold"].min_value = 1
+        # Replace (not tweak) the fields so the server-side validators match the browser minimums.
+        self.fields["min_advance_booking_mins"] = forms.IntegerField(
+            label=_("Antelación mínima para reservar (min)"), min_value=0
+        )
+        self.fields["no_show_threshold"] = forms.IntegerField(
+            label=_("Ausencias para exigir pago por adelantado"), min_value=1
+        )
+        self._old_vertical = self.instance.vertical_type
 
     def clean_contact_phone(self):
         from booking.services.exceptions import InvalidPhoneError
@@ -389,6 +440,25 @@ class CompanyProfileForm(forms.ModelForm):
     def clean_brand_accent(self):
         return self.cleaned_data["brand_accent"].lower()
 
+    def clean_vertical_type(self):
+        from booking.services.booking import payments_enabled
+        from core.models import VerticalType
+
+        vertical = self.cleaned_data["vertical_type"]
+        company = self.instance
+        if vertical == VerticalType.SPIRITUAL and self._old_vertical != VerticalType.SPIRITUAL:
+            priced = Service.objects.filter(company_id=company.id, is_active=True, price_amount__gt=0)
+            if priced.exists() and not payments_enabled(company):
+                names = ", ".join(priced.values_list("name", flat=True)[:5])
+                raise forms.ValidationError(
+                    _(
+                        "El sector espiritual exige cobro por adelantado. Activa los pagos online en «Pagos» "
+                        "o despublica estos servicios antes de cambiar: %(names)s."
+                    )
+                    % {"names": names}
+                )
+        return vertical
+
     def clean_return_url(self):
         from urllib.parse import urlsplit
 
@@ -411,18 +481,40 @@ class CompanyProfileForm(forms.ModelForm):
 
 
 class AccountForm(forms.ModelForm):
+    current_password = forms.CharField(
+        label=_("Contraseña actual"),
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+        help_text=_("Solo es necesaria si cambias el email de acceso."),
+    )
+
     class Meta:
         model = CustomUser
         fields = ["first_name", "last_name", "email"]
         labels = {"first_name": _("Nombre"), "last_name": _("Apellidos"), "email": _("Email de acceso")}
 
-    def clean_email(self):
-        from core.models import CustomUser
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.old_email = self.instance.email
 
+    @property
+    def email_changed(self) -> bool:
+        return (self.cleaned_data.get("email") or "").lower() != (self.old_email or "").lower()
+
+    def clean_email(self):
         email = self.cleaned_data["email"].lower()
         if CustomUser.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError(_("Ya existe una cuenta con este email."))
         return email
+
+    def clean(self):
+        cleaned = super().clean()
+        if "email" in cleaned and self.email_changed:
+            password = cleaned.get("current_password") or ""
+            if not self.instance.check_password(password):
+                self.add_error("current_password", _("Introduce tu contraseña actual para cambiar el email."))
+        return cleaned
 
 
 class EmailAuthenticationForm(AuthenticationForm):
@@ -441,7 +533,7 @@ class TemplatedPasswordResetForm(PasswordResetForm):
         from django.urls import reverse
         from django.utils import translation
 
-        from booking.services.messaging import send_email
+        from booking.services.messaging import queue_email
         from core.models import MessageKey, Worker
 
         user = context["user"]
@@ -450,7 +542,7 @@ class TemplatedPasswordResetForm(PasswordResetForm):
         url = settings.SITE_URL + reverse(
             "panel:password_reset_confirm", kwargs={"uidb64": context["uid"], "token": context["token"]}
         )
-        send_email(
+        queue_email(
             MessageKey.PASSWORD_RESET,
             to_email,
             country=company.country if company else "",
@@ -461,5 +553,5 @@ class TemplatedPasswordResetForm(PasswordResetForm):
                 "action_url": url,
                 "valid_hours": max(1, settings.PASSWORD_RESET_TIMEOUT // 3600),
             },
-            log_company=company,
+            company_id=company.id if company else None,
         )

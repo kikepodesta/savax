@@ -20,6 +20,7 @@ from .schemas import (
     BookingIn,
     BookingOut,
     ErrorOut,
+    LegalDocumentOut,
     ServiceOut,
     SlotOut,
     WaitlistIn,
@@ -49,10 +50,36 @@ def availability(request, slug: str, service_id: UUID, date: date, worker_id: UU
     return AvailabilityEngine(company).get_slots(service, date, worker=worker)
 
 
+@public.get("/{slug}/legal-documents", response=list[LegalDocumentOut])
+def legal_documents(request, slug: str):
+    """Documents the client must be shown and accept; send their ids back in ``accepted_documents``."""
+    from django.urls import reverse
+
+    company = _company(slug)
+    docs = current_documents(company.country, translation.get_language())
+    return [
+        {
+            "id": d.id,
+            "kind": d.kind,
+            "version": d.version,
+            "title": d.title,
+            "content_hash": d.content_hash,
+            "url": request.build_absolute_uri(reverse("public:legal_document", args=[d.id])),
+        }
+        for d in docs.values()
+        if d is not None
+    ]
+
+
 @public.post("/{slug}/bookings", response={201: BookingOut, 400: ErrorOut, 409: ErrorOut})
 def create_booking(request, slug: str, payload: BookingIn):
     company = _company(slug)
     service = get_object_or_404(Service, company_id=company.id, id=payload.service_id, is_active=True)
+    current = {k: d for k, d in current_documents(company.country, translation.get_language()).items() if d}
+    by_id = {d.id: (k, d) for k, d in current.items()}
+    if any(doc_id not in by_id for doc_id in payload.accepted_documents):
+        return 400, {"detail": "accepted_documents contains a document that is not currently in force"}
+    accepted = dict(by_id[doc_id] for doc_id in payload.accepted_documents)
     try:
         result = BookingService().create(
             BookingRequest(
@@ -67,11 +94,7 @@ def create_booking(request, slug: str, payload: BookingIn):
                 client_notes=payload.client_notes,
                 gdpr_consent=payload.gdpr_consent,
                 booking_channel=BookingChannel.WEB_WIDGET,
-                consent=evidence_from_request(
-                    request,
-                    current_documents(company.country, translation.get_language()),
-                    "API: gdpr_consent=true",
-                ),
+                consent=evidence_from_request(request, accepted, "API: accepted_documents") if accepted else None,
             )
         )
     except SlotUnavailableError as exc:

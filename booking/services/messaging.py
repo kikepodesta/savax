@@ -5,12 +5,13 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.template import Context, Template
+from django.template import Context, Engine
 from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.utils import timezone, translation
 
 from core.models import MessageChannel, MessageTemplate
+from core.sanitize import clean_email_html
 
 from .message_defaults import DEFAULTS
 
@@ -56,8 +57,22 @@ def resolve_template(key: str, channel: str, country: str, language: str) -> Mes
     raise LookupError(f"No message template for {key}/{channel}")
 
 
+class _MessageEngine(Engine):
+    # Editable templates get control-flow tags only: no filters, includes or template libraries.
+    default_builtins = ["django.template.defaulttags"]
+
+
+_ENGINE = _MessageEngine(libraries={}, loaders=[])
+
+
 def _render(source: str, context: dict, autoescape: bool) -> str:
-    return Template(source).render(Context(context, autoescape=autoescape))
+    return _ENGINE.from_string(source).render(Context(context, autoescape=autoescape))
+
+
+def email_link_hosts() -> set[str]:
+    from urllib.parse import urlsplit
+
+    return {urlsplit(settings.SITE_URL).hostname or "", *settings.EMAIL_LINK_HOSTS}
 
 
 def common_context() -> dict:
@@ -76,13 +91,25 @@ def render_message(key: str, channel: str, country: str, language: str, context:
     text = _render(template.body_text, ctx, autoescape=False).strip()
     html = ""
     if channel == MessageChannel.EMAIL and template.body_html:
-        body = _render(template.body_html, ctx, autoescape=True)
-        preheader = _render(template.preheader, ctx, autoescape=True)
+        body = clean_email_html(_render(template.body_html, ctx, autoescape=True), email_link_hosts())
+        preheader = clean_email_html(_render(template.preheader, ctx, autoescape=True), set())
         with translation.override(language or settings.LANGUAGE_CODE):
             html = render_to_string(
                 "emails/layout.html", {**ctx, "body": body, "preheader": preheader, "subject": subject}
             )
     return RenderedMessage(subject, text, html, template if template.pk else None)
+
+
+def queue_email(key: str, to: str, *, country: str = "", language: str = "", context: dict, company_id=None) -> None:
+    """Send in a Celery worker so response times don't depend on SMTP (and don't reveal which accounts exist)."""
+    from booking.tasks import send_templated_email
+
+    kwargs = {"country": country, "language": language, "context": context, "company_id": str(company_id or "")}
+    try:
+        send_templated_email.delay(str(key), to, **kwargs)
+    except Exception:
+        logger.exception("Could not queue email %s; sending inline", key)
+        send_templated_email(str(key), to, **kwargs)
 
 
 def send_email(key: str, to: str, *, country: str = "", language: str = "", context: dict, log_company=None) -> bool:

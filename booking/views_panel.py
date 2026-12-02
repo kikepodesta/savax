@@ -11,7 +11,6 @@ from django.db import transaction
 from django.db.models import Count, Max, Min, Q
 from django.http import Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -26,7 +25,7 @@ from booking.forms import (
     ServiceForm,
     SignupForm,
 )
-from booking.models import Appointment, AppointmentStatus, BookingChannel, WaitlistEntry
+from booking.models import Appointment, AppointmentStatus, BookingChannel, ConsentRecord, WaitlistEntry
 from booking.services import BookingRequest, BookingService, PaymentService
 from booking.services.exceptions import BookingError
 from booking.services.mercadopago import MercadoPagoService
@@ -67,15 +66,15 @@ def company_required(view):
     return wrapper
 
 
-def send_account_email(key, user, company, path, **extra):
+def send_account_email(key, user, company, path, to=None, **extra):
     from django.utils import translation
 
-    from booking.services.messaging import send_email
+    from booking.services.messaging import queue_email
 
     transaction.on_commit(
-        lambda: send_email(
+        lambda: queue_email(
             key,
-            user.email,
+            to or user.email,
             country=company.country if company else "",
             language=translation.get_language() or "",
             context={
@@ -85,7 +84,7 @@ def send_account_email(key, user, company, path, **extra):
                 "action_url": settings.SITE_URL + path,
                 **extra,
             },
-            log_company=company,
+            company_id=company.id if company else None,
         )
     )
 
@@ -211,7 +210,7 @@ def integrate(request):
         "panel/integrate.html",
         {
             "booking_url": site + reverse("public:company", args=[company.slug]),
-            "widget_js_url": site + static("js/savax-widget.js"),
+            "widget_js_url": site + reverse("widget_js"),
             "company": company,
         },
     )
@@ -258,7 +257,9 @@ def appointment_detail(request, pk):
         {
             "appt": appt,
             "transactions": appt.transactions.all(),
-            "consents": appt.consents.select_related("document"),
+            "consents": ConsentRecord.objects.filter(company_id=request.company.id, appointment=appt).select_related(
+                "document"
+            ),
             "manage_path": reverse("public:manage", args=[appt.cancellation_token]),
         },
     )
@@ -458,7 +459,20 @@ def account(request):
     profile_form = AccountForm(request.POST if action == "profile" else None, instance=request.user)
     password_form = PasswordChangeForm(request.user, request.POST if action == "password" else None)
     if action == "profile" and profile_form.is_valid():
-        profile_form.save()
+        email_changed, old_email = profile_form.email_changed, profile_form.old_email
+        user = profile_form.save()
+        if email_changed:
+            from django.utils.formats import date_format
+
+            send_account_email(
+                MessageKey.EMAIL_CHANGED,
+                user,
+                request.company,
+                reverse("panel:account"),
+                to=old_email,
+                new_email=user.email,
+                changed_at=date_format(timezone.localtime(), "DATETIME_FORMAT"),
+            )
         messages.success(request, _("Tus datos se han actualizado."))
         return redirect("panel:account")
     if action == "password" and password_form.is_valid():

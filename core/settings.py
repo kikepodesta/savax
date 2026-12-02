@@ -134,7 +134,17 @@ if not DEBUG:
 FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
 
 # --- Email ---
-EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
+)
+if not DEBUG and EMAIL_BACKEND.endswith(("console.EmailBackend", "filebased.EmailBackend")):
+    # These backends write password-reset links to logs/disk.
+    raise RuntimeError("EMAIL_BACKEND console/file is only allowed with DJANGO_DEBUG=1")
+# Extra hosts editable email templates may link to (besides SITE_URL), comma separated.
+EMAIL_LINK_HOSTS = [h.strip() for h in os.environ.get("EMAIL_LINK_HOSTS", "").split(",") if h.strip()]
+# Number of trusted reverse proxies in front of Django (Caddy in production = 1). 0 ignores X-Forwarded-For.
+NUM_PROXIES = int(os.environ.get("NUM_PROXIES", "0"))
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "SAVAX <no-reply@savax.app>")
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))

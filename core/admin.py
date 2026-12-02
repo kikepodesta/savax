@@ -103,7 +103,7 @@ class MessageTemplateAdmin(admin.ModelAdmin):
             url = reverse("admin:core_messagetemplate_preview", args=[obj.pk])
             return format_html(
                 '<p><strong>{}</strong> · <a href="{}" target="_blank">{}</a></p>'
-                '<iframe src="{}" style="width:100%;max-width:680px;height:620px;border:1px solid #ddd;'
+                '<iframe sandbox src="{}" style="width:100%;max-width:680px;height:620px;border:1px solid #ddd;'
                 'border-radius:8px;background:#fff"></iframe>',
                 msg.subject,
                 url,
@@ -130,7 +130,10 @@ class MessageTemplateAdmin(admin.ModelAdmin):
         if not self.has_view_permission(request, obj):
             raise PermissionDenied
         msg = render_message(obj.key, obj.channel, obj.country, obj.language, SAMPLE_CONTEXT)
-        return HttpResponse(msg.html or msg.text, content_type="text/html" if msg.html else "text/plain")
+        response = HttpResponse(msg.html or msg.text, content_type="text/html" if msg.html else "text/plain")
+        # Opaque origin, no scripts: editor HTML can never act with the admin's session.
+        response["Content-Security-Policy"] = "sandbox; default-src 'none'; img-src * data:; style-src 'unsafe-inline'"
+        return response
 
 
 @admin.register(LegalDocument)
@@ -138,7 +141,7 @@ class LegalDocumentAdmin(admin.ModelAdmin):
     list_display = ("kind", "version", "country_label", "language_label", "effective_at", "is_active", "accepted")
     list_filter = ("kind", "country", "language", "is_active")
     search_fields = ("title", "version", "body")
-    readonly_fields = ("content_hash", "created_at", "public_link")
+    readonly_fields = ("content_hash", "published_at", "created_at", "public_link")
     actions = ["duplicate_as_new_version"]
 
     @admin.display(description=_("País"))
@@ -155,22 +158,16 @@ class LegalDocumentAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Página pública"))
     def public_link(self, obj):
-        from urllib.parse import urlencode
-
         if not obj.pk:
             return "—"
-        url = (
-            reverse("public:legal", args=[obj.kind.lower()])
-            + "?"
-            + urlencode({"country": obj.country, "v": obj.version})
-        )
+        url = reverse("public:legal_document", args=[obj.pk])
         return format_html('<a href="{}" target="_blank">{}</a>', url, url)
 
     def get_readonly_fields(self, request, obj=None):
         fields = list(super().get_readonly_fields(request, obj))
-        if obj and obj.acceptances.exists():
-            # Accepted text is legal evidence: publish changes as a new version instead.
-            fields += ["kind", "country", "language", "version", "title", "body", "effective_at"]
+        if obj and obj.is_locked:
+            # Published / accepted text is legal evidence: publish changes as a new version instead.
+            fields += [*LegalDocument.LOCKED_FIELDS, "effective_at"]
         return fields
 
     def has_delete_permission(self, request, obj=None):
@@ -178,7 +175,7 @@ class LegalDocumentAdmin(admin.ModelAdmin):
             return False
         return super().has_delete_permission(request, obj)
 
-    @admin.action(description=_("Duplicar como nueva versión (borrador inactivo)"))
+    @admin.action(description=_("Duplicar como nueva versión (borrador inactivo)"), permissions=["add"])
     def duplicate_as_new_version(self, request, queryset):
         from django.utils import timezone
 

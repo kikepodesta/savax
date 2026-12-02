@@ -16,7 +16,7 @@
 {% if consents %}
 <h3 style="margin-top:1.4rem">{% translate "Consentimientos legales" %}</h3>
 <table><tr><th>{% translate "Documento" %}</th><th>{% translate "Versión" %}</th><th>{% translate "Aceptado" %}</th><th>IP</th><th>{% translate "Idioma" %}</th></tr>
-{% for c in consents %}<tr><td>{% if c.document %}<a href="{% url 'public:legal' c.kind|lower %}?country={{ c.document.country }}&v={{ c.version|urlencode }}" target="_blank" rel="noopener">{{ c.get_kind_display }}</a>{% else %}{{ c.get_kind_display }}{% endif %}</td><td>{{ c.version|default:"—" }}</td><td>{{ c.accepted_at|date:"j M Y H:i:s" }}</td><td class="muted">{{ c.ip_address|default:"—" }}</td><td class="muted">{{ c.language }}</td></tr>{% endfor %}
+{% for c in consents %}<tr><td>{% if c.document_id %}<a href="{% url 'public:legal_document' c.document_id %}" target="_blank" rel="noopener">{{ c.get_kind_display }}</a>{% else %}{{ c.get_kind_display }}{% endif %}</td><td>{{ c.version|default:"—" }}</td><td>{{ c.accepted_at|date:"j M Y H:i:s" }}</td><td class="muted">{{ c.ip_address|default:"—" }}</td><td class="muted">{{ c.language }}</td></tr>{% endfor %}
 </table>
 {% endif %}
 <div class="row" style="margin-top:1.2rem">

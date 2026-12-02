@@ -12,6 +12,26 @@ def _luminance(hex_color: str) -> float:
     return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
 
 
+def contrast(a: str, b: str) -> float:
+    la, lb = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def ink_on_white(hex_color: str) -> str:
+    """Brand color for text/links on white, or dark text when the brand is too light to read (< 3:1)."""
+    try:
+        return hex_color if contrast(hex_color, WHITE) >= 3 else DARK_TEXT
+    except (ValueError, IndexError, TypeError):
+        return DARK_TEXT
+
+
+def edge_on_white(hex_color: str) -> str:
+    try:
+        return hex_color if contrast(hex_color, WHITE) >= 1.3 else "#cfd7e3"
+    except (ValueError, IndexError, TypeError):
+        return "#cfd7e3"
+
+
 def text_on(hex_color: str) -> str:
     """White or dark text, whichever has the higher WCAG contrast on the given background."""
     try:

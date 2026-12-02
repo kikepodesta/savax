@@ -1,5 +1,5 @@
 /* SAVAX floating booking button. Usage:
-   <script src="https://.../static/js/savax-widget.js" data-savax-url="https://.../tu-negocio/"
+   <script src="https://.../widget.js" data-savax-url="https://.../tu-negocio/"
            data-label="Reservar cita" data-color="#0f5ca1" data-text-color="#ffffff" data-position="right" async></script>
    Optional: data-new-tab="true" (open in a new tab), data-return="false" (don't send the current page as return point). */
 (function () {

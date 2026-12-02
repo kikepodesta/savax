@@ -174,6 +174,51 @@ DEFAULTS: dict[tuple[str, str, str, str], dict[str, str]] = {
             "1. Set your hours.\n2. Create your services.\n3. Share your link.\n\nDashboard: {{ action_url }}"
         ),
     },
+    (MessageKey.EMAIL_CHANGED, E, "", ""): {
+        "subject": "El email de acceso de tu cuenta SAVAX ha cambiado",
+        "preheader": "Aviso de seguridad de tu cuenta.",
+        "body_html": (
+            "<h1>Email de acceso actualizado</h1>"
+            "<p>Hola {{ user_name }}:</p>"
+            "<p>El email con el que accedes a SAVAX{% if business_name %} (<strong>{{ business_name }}</strong>)"
+            "{% endif %} se cambió a <strong>{{ new_email }}</strong> el {{ changed_at }}.</p>"
+            "<p>Si no reconoces este cambio, escríbenos de inmediato a {{ support_email }}.</p>"
+        ),
+        "body_text": (
+            "Hola {{ user_name }}:\n\nEl email de acceso de tu cuenta SAVAX se cambió a {{ new_email }} "
+            "el {{ changed_at }}.\nSi no reconoces este cambio, escríbenos a {{ support_email }}."
+        ),
+    },
+    (MessageKey.EMAIL_CHANGED, E, "AR", ""): {
+        "subject": "Cambió el email de acceso de tu cuenta SAVAX",
+        "preheader": "Aviso de seguridad de tu cuenta.",
+        "body_html": (
+            "<h1>Email de acceso actualizado</h1>"
+            "<p>Hola {{ user_name }}:</p>"
+            "<p>El email con el que entrás a SAVAX{% if business_name %} (<strong>{{ business_name }}</strong>)"
+            "{% endif %} se cambió a <strong>{{ new_email }}</strong> el {{ changed_at }}.</p>"
+            "<p>Si no reconocés este cambio, escribinos ya a {{ support_email }}.</p>"
+        ),
+        "body_text": (
+            "Hola {{ user_name }}:\n\nEl email de acceso de tu cuenta SAVAX se cambió a {{ new_email }} "
+            "el {{ changed_at }}.\nSi no reconocés este cambio, escribinos a {{ support_email }}."
+        ),
+    },
+    (MessageKey.EMAIL_CHANGED, E, "", "en"): {
+        "subject": "Your SAVAX login email was changed",
+        "preheader": "Security notice for your account.",
+        "body_html": (
+            "<h1>Login email updated</h1>"
+            "<p>Hi {{ user_name }},</p>"
+            "<p>The email you use to sign in to SAVAX was changed to <strong>{{ new_email }}</strong> "
+            "on {{ changed_at }}.</p>"
+            "<p>If you don't recognise this change, contact us right away at {{ support_email }}.</p>"
+        ),
+        "body_text": (
+            "Hi {{ user_name }},\n\nYour SAVAX login email was changed to {{ new_email }} on {{ changed_at }}.\n"
+            "If you don't recognise this change, contact {{ support_email }}."
+        ),
+    },
     (MessageKey.PASSWORD_RESET, W, "", ""): {
         "body_text": "SAVAX: restablece tu contraseña aquí (válido {{ valid_hours }} h): {{ action_url }}",
         "whatsapp_template_name": "savax_password_reset",
@@ -185,6 +230,7 @@ VARIABLES: dict[str, list[str]] = {
     MessageKey.PASSWORD_RESET: ["user_name", "business_name", "action_url", "valid_hours"],
     MessageKey.PASSWORD_CHANGED: ["user_name", "business_name", "action_url", "changed_at"],
     MessageKey.WELCOME: ["user_name", "business_name", "booking_url", "action_url"],
+    MessageKey.EMAIL_CHANGED: ["user_name", "business_name", "new_email", "changed_at"],
 }
 COMMON_VARIABLES = ["site_url", "support_email", "year"]
 
@@ -195,4 +241,5 @@ SAMPLE_CONTEXT = {
     "booking_url": "https://savax.app/demo/",
     "valid_hours": 2,
     "changed_at": "1 dic 2026, 10:30",
+    "new_email": "laura@nuevo.com",
 }

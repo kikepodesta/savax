@@ -380,6 +380,7 @@ class MessageKey(models.TextChoices):
     PASSWORD_RESET = "PASSWORD_RESET", _("Recuperar contraseña")
     PASSWORD_CHANGED = "PASSWORD_CHANGED", _("Contraseña cambiada")
     WELCOME = "WELCOME", _("Bienvenida al registrarse")
+    EMAIL_CHANGED = "EMAIL_CHANGED", _("Email de acceso cambiado")
 
 
 class MessageTemplate(models.Model):
@@ -451,6 +452,7 @@ class LegalDocument(models.Model):
     )
     is_active = models.BooleanField(_("Activo"), default=True)
     content_hash = models.CharField(_("Huella SHA-256"), max_length=64, editable=False)
+    published_at = models.DateTimeField(_("Publicado"), null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -470,6 +472,28 @@ class LegalDocument(models.Model):
 
         return hashlib.sha256(f"{self.title}\n{self.body}".encode()).hexdigest()
 
+    LOCKED_FIELDS = ("kind", "country", "language", "version", "title", "body")
+
+    @property
+    def is_locked(self) -> bool:
+        """Once shown to clients (published or accepted) the text is evidence and can't change in place."""
+        if not self.pk:
+            return False
+        return bool(
+            self.published_at or (self.is_active and self.effective_at <= timezone.now()) or self.acceptances.exists()
+        )
+
     def save(self, *args, **kwargs):
+        from django.core.exceptions import ValidationError
+
+        from core.sanitize import clean_legal_html
+
+        self.body = clean_legal_html(self.body)
+        old = LegalDocument.objects.filter(pk=self.pk).first() if self.pk else None
+        if old is not None and old.is_locked:
+            if any(getattr(old, f) != getattr(self, f) for f in self.LOCKED_FIELDS):
+                raise ValidationError(_("Documento publicado: crea una versión nueva en lugar de editarlo."))
         self.content_hash = self.compute_hash()
+        if not self.published_at and self.is_active and self.effective_at <= timezone.now():
+            self.published_at = timezone.now()
         super().save(*args, **kwargs)

@@ -10,5 +10,6 @@ mercadopago>=3.6,<4
 cryptography>=43,<45
 phonenumbers>=8.13,<9
 Pillow>=10.4,<12
+nh3>=0.2.18,<0.4
 whitenoise>=6.7,<7
 uvicorn[standard]>=0.30,<0.35

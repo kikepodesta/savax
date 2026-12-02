@@ -39,6 +39,23 @@ class ConsentEvidence:
     accepted_at: datetime = field(default_factory=timezone.now)
 
 
+def has_consents(appointment) -> bool:
+    return ConsentRecord.objects.filter(company_id=appointment.company_id, appointment=appointment).exists()
+
+
+def record_consents_once(appointment, evidence: ConsentEvidence) -> list[ConsentRecord]:
+    """For HOLDs created without the booking form (waitlist rescue, manual bookings paid online)."""
+    from django.db import transaction
+
+    from booking.models import Appointment
+
+    with transaction.atomic():
+        Appointment.objects.select_for_update().filter(company_id=appointment.company_id, pk=appointment.pk).first()
+        if has_consents(appointment):
+            return []
+        return record_consents(appointment, evidence)
+
+
 def record_consents(appointment, evidence: ConsentEvidence) -> list[ConsentRecord]:
     company = appointment.company
     text = " ".join(strip_tags(str(evidence.consent_text)).split())
