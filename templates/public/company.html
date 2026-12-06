@@ -1,12 +1,22 @@
-{% extends "public/_base.html" %}{% load savax %}
+{% extends "public/_base.html" %}{% load savax i18n %}
 {% block body %}
-<h1>Reserva tu cita</h1>
+<h1>{% translate "Reserva tu cita" %}</h1>
+{% if company.description %}<p>{{ company.description|linebreaksbr }}</p>{% endif %}
+{% if company.address or company.contact_phone or company.contact_email or company.website or company.instagram %}
+<p class="row muted" style="flex-wrap:wrap;gap:.4rem 1.1rem">
+{% if company.address %}<span class="row" style="gap:.3rem">{% include "_icon.html" with name="pin" size=15 %}{{ company.address }}</span>{% endif %}
+{% if company.contact_phone %}<a class="row" style="gap:.3rem" href="tel:{{ company.contact_phone }}">{% include "_icon.html" with name="phone" size=15 %}{{ company.contact_phone }}</a>{% endif %}
+{% if company.contact_email %}<a class="row" style="gap:.3rem" href="mailto:{{ company.contact_email }}">{% include "_icon.html" with name="mail" size=15 %}{{ company.contact_email }}</a>{% endif %}
+{% if company.website %}<a class="row" style="gap:.3rem" href="{{ company.website }}" target="_blank" rel="noopener">{% include "_icon.html" with name="globe" size=15 %}{% translate "Web" %}</a>{% endif %}
+{% if company.instagram %}<a class="row" style="gap:.3rem" href="https://instagram.com/{{ company.instagram }}" target="_blank" rel="noopener">{% include "_icon.html" with name="instagram" size=15 %}@{{ company.instagram }}</a>{% endif %}
+</p>{% endif %}
+<p class="muted">{% translate "Elige un servicio para ver los horarios disponibles." %}</p>
 {% for s in services %}
-<div class="card">
-<h3 style="margin-top:0">{{ s.name }}</h3>
-{% if s.description %}<p>{{ s.description|linebreaksbr }}</p>{% endif %}
-<p class="muted">{{ s.duration_mins }} min · {{ s.price_amount|money:s.currency }}{% if s.payment_policy == "DEPOSIT" %} · depósito {{ s.deposit_amount|money:s.currency }}{% elif s.payment_policy == "FULL_PREPAY" %} · pago por adelantado{% elif s.payment_policy == "AUTH_CAPTURE" %} · garantía con tarjeta{% endif %}</p>
-<a class="btn" href="{% url 'public:slots' company.slug s.id %}">Ver horarios</a>
+<div class="card service-card">
+<div><h3 style="margin:0 0 .3rem">{{ s.name }}</h3>
+{% if s.description %}<p class="muted" style="margin:.2rem 0">{{ s.description|linebreaksbr }}</p>{% endif %}
+<p class="muted" style="margin:0">{{ s.duration_mins }} min · <strong>{{ s.price_amount|money:s.currency }}</strong>{% if s.payment_policy == "DEPOSIT" %} · {% translate "depósito" %} {{ s.deposit_amount|money:s.currency }}{% elif s.payment_policy == "FULL_PREPAY" %} · {% translate "pago por adelantado" %}{% elif s.payment_policy == "AUTH_CAPTURE" %} · {% translate "garantía con tarjeta" %}{% endif %}</p></div>
+<a class="btn" href="{% url 'public:slots' company.slug s.id %}">{% translate "Reservar" %}</a>
 </div>
-{% empty %}<p class="muted">Este negocio aún no tiene servicios disponibles.</p>{% endfor %}
+{% empty %}<p class="muted">{% translate "Este negocio aún no tiene servicios disponibles." %}</p>{% endfor %}
 {% endblock %}

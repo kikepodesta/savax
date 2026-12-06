@@ -1,27 +1,27 @@
-{% extends "public/_base.html" %}{% load savax %}
+{% extends "public/_base.html" %}{% load savax i18n %}
 {% block head %}{% if checkout and not checkout.simulated %}<script src="https://js.stripe.com/v3/"></script>{% endif %}{% endblock %}
 {% block body %}
 <div class="card">
-<h2 style="margin-top:0">Pago seguro</h2>
+<h2 class="row">{% include "_icon.html" with name="lock" size=22 %} {% translate "Pago seguro" %}</h2>
 <p>{{ appt.service.name }} · {{ appt.start_at|date:"l j F" }} {{ appt.start_at|time:"H:i" }}</p>
-<p><strong>{% if appt.payment_policy == "AUTH_CAPTURE" %}Garantía (retención, no cargo): {% elif appt.payment_policy == "DEPOSIT" %}Depósito: {% else %}Total: {% endif %}{{ amount|money:appt.service.currency }}</strong></p>
-<p class="muted">Hueco reservado hasta las {{ appt.hold_expires_at|time:"H:i" }}.</p>
+<p><strong>{% if appt.payment_policy == "AUTH_CAPTURE" %}{% translate "Garantía (retención, sin cargo)" %}: {% elif appt.payment_policy == "DEPOSIT" %}{% translate "Depósito" %}: {% else %}{% translate "Total" %}: {% endif %}{{ amount|money:appt.service.currency }}</strong></p>
+<p class="muted">{% blocktranslate with until=appt.hold_expires_at|time:"H:i" %}Hueco reservado hasta las {{ until }}.{% endblocktranslate %}</p>
 {% if not checkout %}
 <form method="post">{% csrf_token %}
 {% include "_form.html" %}
-<button type="submit">Continuar al pago</button>
+<button type="submit" style="width:100%">{% translate "Continuar al pago" %}</button>
 </form>
 {% elif checkout.simulated %}
-<div class="notice">Modo desarrollo: Stripe no está configurado. Simula el pago para probar el flujo.</div>
-<form method="post" action="{% url 'public:pay_simulate' appt.cancellation_token %}">{% csrf_token %}<button>Simular pago correcto</button></form>
+<div class="notice">{% translate "Modo desarrollo: la pasarela de pago no está configurada. Simula el pago para probar el flujo." %}</div>
+<form method="post" action="{% url 'public:pay_simulate' appt.cancellation_token %}">{% csrf_token %}<button>{% translate "Simular pago correcto" %}</button></form>
 {% else %}
-<form id="payment-form"><div id="payment-element"></div><p id="payment-error" class="errorlist"></p><button id="submit">Pagar</button></form>
+<form id="payment-form"><div id="payment-element"></div><p id="payment-error" class="errorlist"></p><button id="submit" style="width:100%">{% translate "Pagar" %}</button></form>
 {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}{% if checkout and not checkout.simulated %}
+{% block scripts %}{% if checkout and not checkout.simulated %}{% get_current_language as LC %}
 <script>
-const stripe = Stripe("{{ stripe_publishable_key }}");
+const stripe = Stripe("{{ stripe_publishable_key }}", {locale: "{{ LC }}"});
 const elements = stripe.elements({clientSecret: "{{ checkout.client_secret }}"});
 elements.create("payment").mount("#payment-element");
 document.getElementById("payment-form").addEventListener("submit", async (e) => {

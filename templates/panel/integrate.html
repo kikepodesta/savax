@@ -1,0 +1,71 @@
+{% extends "panel/_base.html" %}{% load savax i18n %}
+{% block content %}
+<div class="page-head"><h2>{% translate "Añade el botón de reserva a tu web y redes" %}</h2></div>
+<p class="muted">{% translate "Tus clientes reservan desde tu página de SAVAX. Comparte este enlace donde te encuentren: web, Instagram, Facebook, Google o WhatsApp." %}</p>
+
+<div class="card">
+<h3>1. {% translate "Tu enlace de reservas" %}</h3>
+<div class="copy"><pre id="snip-url">{{ booking_url }}</pre><button class="small secondary" data-copy="snip-url">{% translate "Copiar" %}</button></div>
+<p class="row"><a class="btn small secondary" href="{{ booking_url }}" target="_blank">{% translate "Abrir mi página" %} ↗</a></p>
+</div>
+
+<div class="card">
+<h3>2. {% translate "Botón para tu web" %}</h3>
+<p class="muted">{% translate "Pega este código HTML donde quieras que aparezca el botón (WordPress: bloque «HTML personalizado»; Wix: «Insertar código»; Shopify: sección «HTML personalizado»)." %}</p>
+<p><a class="preview-btn" style="background:{{ company.brand_color }};color:{{ company.brand_color|text_on }}" href="{{ booking_url }}" target="_blank" rel="noopener">{% include "_icon.html" with name="calendar" %} {% translate "Reservar cita" %}</a></p>
+<p class="muted">{% blocktranslate %}Para que tus clientes vuelvan a un punto concreto de tu web después de reservar, añade <code>?return=</code> con esa dirección al enlace, por ejemplo <code>…/?return=https://tuweb.com/#reservas</code>. Si no lo añades, se usa la página configurada en «Mi empresa → Volver a tu web».{% endblocktranslate %}</p>
+<div class="copy"><pre id="snip-button">&lt;a href="{{ booking_url }}" target="_blank" rel="noopener" style="display:inline-block;background:{{ company.brand_color }};color:{{ company.brand_color|text_on }};padding:12px 22px;border-radius:999px;font:600 15px system-ui,sans-serif;text-decoration:none"&gt;{% translate "Reservar cita" %}&lt;/a&gt;</pre><button class="small secondary" data-copy="snip-button">{% translate "Copiar" %}</button></div>
+</div>
+
+<div class="card">
+<h3>3. {% translate "Botón flotante (siempre visible)" %}</h3>
+<p class="muted">{% translate "Añade esta línea antes de cerrar la etiqueta </body> de tu web. Mostrará un botón fijo en la esquina inferior en todas las páginas. Puedes cambiar el texto, el color y el lado (left/right)." %}</p>
+<p class="muted">{% translate "El botón flotante abre la reserva en la misma pestaña y, al terminar, el cliente ve un botón para volver exactamente a la página de tu web desde la que pulsó." %}</p>
+<div class="copy"><pre id="snip-float">&lt;script src="{{ widget_js_url }}" data-savax-url="{{ booking_url }}" data-label="{% translate 'Reservar cita' %}" data-color="{{ company.brand_color }}" data-text-color="{{ company.brand_color|text_on }}" data-position="right" async&gt;&lt;/script&gt;</pre><button class="small secondary" data-copy="snip-float">{% translate "Copiar" %}</button></div>
+</div>
+
+<div class="grid">
+<div class="card">
+<h3 class="row">{% include "_icon.html" with name="instagram" %} Instagram</h3>
+<ol class="muted">
+<li>{% translate "Abre tu perfil y pulsa «Editar perfil»." %}</li>
+<li>{% translate "En «Enlaces», elige «Añadir enlace externo», pega tu enlace de reservas y ponle de título «Reservar cita»." %}</li>
+<li>{% translate "Si tienes cuenta profesional, en «Botones de acción» puedes añadir «Reservar» y usar tu enlace si Instagram te lo permite." %}</li>
+<li>{% translate "En tus historias, usa el sticker «Enlace» con tu enlace de reservas." %}</li>
+</ol>
+</div>
+<div class="card">
+<h3 class="row">{% include "_icon.html" with name="facebook" %} Facebook</h3>
+<ol class="muted">
+<li>{% translate "Entra en tu página de Facebook como administrador." %}</li>
+<li>{% translate "Pulsa «Añadir botón» (o edita el botón existente) y elige «Reservar»." %}</li>
+<li>{% translate "Selecciona «Enlace a sitio web» y pega tu enlace de reservas." %}</li>
+<li>{% translate "Fija una publicación con el enlace para que se vea primero." %}</li>
+</ol>
+</div>
+<div class="card">
+<h3 class="row">{% include "_icon.html" with name="pin" %} Google</h3>
+<ol class="muted">
+<li>{% translate "Abre tu Perfil de Empresa en Google y pulsa «Editar perfil»." %}</li>
+<li>{% translate "En «Reservas», añade tu enlace de reservas." %}</li>
+<li>{% translate "Aparecerá un botón «Reservar» en Google Maps y en la búsqueda." %}</li>
+</ol>
+</div>
+<div class="card">
+<h3 class="row">{% include "_icon.html" with name="message" %} WhatsApp Business</h3>
+<ol class="muted">
+<li>{% translate "Añade tu enlace de reservas en el campo «Sitio web» de tu perfil." %}</li>
+<li>{% translate "Inclúyelo en tu mensaje de bienvenida y de ausencia." %}</li>
+<li>{% translate "Créalo como respuesta rápida, por ejemplo «/reservar»." %}</li>
+</ol>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => {
+  const text = document.getElementById(b.dataset.copy).textContent;
+  navigator.clipboard.writeText(text).then(() => { const o = b.textContent; b.textContent = "✓"; setTimeout(() => (b.textContent = o), 1500); });
+}));
+</script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "panel/_base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><h2>{% translate "Configuración" %}</h2></div>
+<div class="settings">{% include "panel/_settings_nav.html" %}
+<div>
+<form method="post" class="card" enctype="multipart/form-data">{% csrf_token %}
+<h3>{% translate "Datos del negocio" %}</h3>
+<p class="lead">{% translate "Así te verán tus clientes en tu página de reservas y en los emails." %}</p>
+{{ form.non_field_errors }}
+<div class="form-grid">
+{% include "panel/_field.html" with f=form.business_name cls="full" %}
+{% include "panel/_field.html" with f=form.vertical_type %}
+{% include "panel/_field.html" with f=form.timezone %}
+{% include "panel/_field.html" with f=form.description cls="full" %}
+</div>
+<h3 style="margin-top:1.4rem">{% translate "Imagen de marca" %}</h3>
+<p class="lead">{% translate "Tu logo y tus colores se usan en tu página de reservas y en los botones para tu web." %}</p>
+<div class="brand-grid">
+<div>
+<label for="id_logo">{% translate "Logo" %}</label>
+<div class="logo-drop">{% if form.instance.logo %}<img id="logo-preview" src="{{ form.instance.logo.url }}" alt="">{% else %}<img id="logo-preview" alt="" hidden><span id="logo-empty" class="muted">{% translate "Sin logo: se muestra el nombre del negocio." %}</span>{% endif %}</div>
+<input type="file" name="logo" id="id_logo" accept="image/png,image/jpeg,image/webp">
+{% if form.instance.logo %}<label class="checkbox-inline"><input type="checkbox" name="logo-clear" id="logo-clear_id"> {% translate "Quitar logo" %}</label>{% endif %}
+<span class="muted">{{ form.logo.help_text }}</span>{{ form.logo.errors }}
+<div class="form-grid" style="margin-top:.6rem">
+<p>{{ form.brand_color.label_tag }}<span class="color-field">{{ form.brand_color }}<code id="c1">{{ form.brand_color.value }}</code></span>{{ form.brand_color.errors }}</p>
+<p>{{ form.brand_accent.label_tag }}<span class="color-field">{{ form.brand_accent }}<code id="c2">{{ form.brand_accent.value }}</code></span>{{ form.brand_accent.errors }}</p>
+</div>
+</div>
+<div class="brand-preview" id="brand-preview">
+<span class="muted">{% translate "Vista previa" %}</span>
+<div class="bp-head"><img id="bp-logo" {% if form.instance.logo %}src="{{ form.instance.logo.url }}"{% else %}hidden{% endif %} alt=""><strong id="bp-name" {% if form.instance.logo %}hidden{% endif %}>{{ form.instance.business_name }}</strong></div>
+<div class="bp-slot">10:30</div>
+<a class="bp-btn" id="bp-btn">{% include "_icon.html" with name="calendar" size=16 %} {% translate "Reservar cita" %}</a>
+</div>
+</div>
+<h3 style="margin-top:1.4rem">{% translate "Contacto" %}</h3>
+<div class="form-grid">
+{% include "panel/_field.html" with f=form.contact_email %}
+{% include "panel/_field.html" with f=form.contact_phone %}
+{% include "panel/_field.html" with f=form.address cls="full" %}
+{% include "panel/_field.html" with f=form.website %}
+{% include "panel/_field.html" with f=form.instagram %}
+{% include "panel/_field.html" with f=form.return_url cls="full" %}
+</div>
+<h3 style="margin-top:1.4rem">{% translate "Reglas de reserva" %}</h3>
+<div class="form-grid">
+{% include "panel/_field.html" with f=form.min_advance_booking_mins %}
+{% include "panel/_field.html" with f=form.no_show_threshold %}
+</div>
+<div class="form-actions"><a class="btn secondary" href="{% url 'public:company' request.company.slug %}" target="_blank">{% translate "Ver mi página" %}</a><button>{% translate "Guardar cambios" %}</button></div>
+</form>
+<div class="card"><h3>{% translate "Datos fijos" %}</h3>
+<dl class="kv">
+<dt>{% translate "Página de reservas" %}</dt><dd>{{ request.scheme }}://{{ request.get_host }}/{{ request.company.slug }}/</dd>
+<dt>{% translate "País" %}</dt><dd>{{ request.company.get_country_display }}</dd>
+<dt>{% translate "Moneda" %}</dt><dd>{{ request.company.currency }}</dd>
+<dt>{% translate "Plan" %}</dt><dd>{{ request.company.plan.get_name_display }}</dd>
+</dl>
+<p class="muted" style="margin-bottom:0">{% translate "Para cambiar el país o la URL de tu página escríbenos: afecta a la moneda, los cobros y los enlaces que ya compartiste." %}</p></div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const c1 = document.getElementById("id_brand_color"), c2 = document.getElementById("id_brand_accent");
+  const p = document.getElementById("brand-preview"), logo = document.getElementById("id_logo");
+  function lum(h) { const v = [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255).map((c) => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }
+  function onColor(h) { const l = lum(h); return 1.05 / (l + 0.05) >= (l + 0.05) / (lum("#0b1b33") + 0.05) ? "#ffffff" : "#0b1b33"; }
+  function paint() {
+    p.style.setProperty("--bp-main", c1.value); p.style.setProperty("--bp-accent", c2.value); p.style.setProperty("--bp-on", onColor(c1.value));
+    document.getElementById("c1").textContent = c1.value; document.getElementById("c2").textContent = c2.value;
+  }
+  c1.addEventListener("input", paint); c2.addEventListener("input", paint); paint();
+  logo.addEventListener("change", () => {
+    const f = logo.files[0]; if (!f) return; const url = URL.createObjectURL(f);
+    ["logo-preview", "bp-logo"].forEach((id) => { const el = document.getElementById(id); el.src = url; el.hidden = false; });
+    ["logo-empty", "bp-name"].forEach((id) => { const el = document.getElementById(id); if (el) el.hidden = true; });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,10 +1,10 @@
-{% extends "panel/_base.html" %}{% load savax %}
+{% extends "panel/_base.html" %}{% load savax i18n %}
 {% block content %}
-<p><a href="{% url 'panel:clients' %}">← Clientes</a></p>
-<div class="card"><h2 style="margin-top:0">{{ client.full_name }}</h2>
-<p>{{ client.phone_e164 }} · {{ client.email|default:"sin email" }} · No-shows: {{ client.no_show_count }} · Gastado: {{ client.total_spent|money }}</p>
-{% if client.gdpr_consent_at %}<p class="muted">Consentimiento RGPD: {{ client.gdpr_consent_at|date:"j M Y H:i" }}</p>{% endif %}
-<table><tr><th>Fecha</th><th>Servicio</th><th>Estado</th></tr>
+<p><a href="{% url 'panel:clients' %}">← {% translate "Clientes" %}</a></p>
+<div class="card"><h2>{{ client.full_name }}</h2>
+<p>{{ client.phone_e164 }} · {{ client.email|default:_("sin email") }} · {% translate "No-shows" %}: {{ client.no_show_count }} · {% translate "Gastado" %}: {{ client.total_spent|money:request.company.currency }}</p>
+{% if client.gdpr_consent_at %}<p class="muted">{% translate "Consentimiento de datos" %}: {{ client.gdpr_consent_at|date:"j M Y H:i" }}</p>{% endif %}
+<table><tr><th>{% translate "Fecha" %}</th><th>{% translate "Servicio" %}</th><th>{% translate "Estado" %}</th></tr>
 {% for a in appointments %}<tr><td><a href="{% url 'panel:appointment_detail' a.id %}">{{ a.start_at|date:"j M Y H:i" }}</a></td><td>{{ a.service.name }}</td><td><span class="badge {{ a.status }}">{{ a.get_status_display }}</span></td></tr>{% endfor %}
 </table></div>
 {% endblock %}

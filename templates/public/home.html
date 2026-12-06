@@ -1,9 +1,84 @@
-{% extends "base.html" %}
-{% block header %}<a class="brand" href="/">SAVAX</a><a href="{% url 'panel:login' %}">Acceso profesionales</a>{% endblock %}
+{% extends "base.html" %}{% load static i18n %}
 {% block content %}
-<div class="card">
-<h1>Your business. Always on.</h1>
-<p>Reservas, cobros protegidos y agenda para profesionales independientes y pequeños negocios.</p>
-<p class="row"><a class="btn" href="{% url 'panel:signup' %}">Crear cuenta</a> <a class="btn secondary" href="{% url 'panel:login' %}">Entrar al panel</a></p>
+<section class="hero">
+<span class="pill"><b>{% translate "Nuevo" %}</b> {% translate "Cobros protegidos anti no-show con SAVAX Secure" %}</span>
+<h1>{% blocktranslate %}Tu agenda llena.<br>Sin <span class="hl">no-shows</span>.{% endblocktranslate %}</h1>
+<p class="lead">{% translate "SAVAX es tu recepcionista digital: tus clientes reservan 24/7 desde tu web, Instagram o Facebook, pagan la señal y reciben su confirmación al instante. Tú solo atiendes." %}</p>
+<div class="row" style="justify-content:center">
+<a class="btn lg" href="{% url 'panel:signup' %}">{% translate "Crear mi cuenta gratis" %} →</a>
+<a class="btn lg secondary" href="/demo/">{% translate "Ver una página de reservas" %}</a>
 </div>
+<div class="checks"><span>{% translate "Configuración en 10 minutos" %}</span><span>{% translate "Sin permanencia" %}</span><span>{% translate "Cobros directos a tu cuenta" %}</span><span>{% translate "España, México y Argentina" %}</span></div>
+</section>
+
+<section class="block" id="funciones">
+<h2>{% translate "Todo lo que necesita tu negocio para no perder ni una cita" %}</h2>
+<p class="sub">{% translate "Diseñado para profesionales independientes y pequeños centros." %}</p>
+<div class="grid">
+<div class="card feature"><div class="ic">{% include "_icon.html" with name="calendar" size=22 %}</div><h3>{% translate "Reservas 24/7" %}</h3><p>{% translate "Tu página de reservas propia con huecos en tiempo real. Sin llamadas ni mensajes a deshoras." %}</p></div>
+<div class="card feature"><div class="ic">{% include "_icon.html" with name="shield" size=22 %}</div><h3>{% translate "Adiós a los no-shows" %}</h3><p>{% translate "Pide señal, pago completo o garantía con tarjeta. Si el cliente falla, cobras igual." %}</p></div>
+<div class="card feature"><div class="ic">{% include "_icon.html" with name="zap" size=22 %}</div><h3>{% translate "Sin dobles reservas" %}</h3><p>{% translate "Cada hueco se bloquea al reservar: dos clientes nunca reservan la misma hora, aunque lo intenten a la vez." %}</p></div>
+<div class="card feature"><div class="ic">{% include "_icon.html" with name="hourglass" size=22 %}</div><h3>{% translate "Lista de espera inteligente" %}</h3><p>{% translate "Si alguien cancela, SAVAX ofrece el hueco al siguiente de la lista automáticamente." %}</p></div>
+<div class="card feature"><div class="ic">{% include "_icon.html" with name="link" size=22 %}</div><h3>{% translate "Botón en tu web y redes" %}</h3><p>{% translate "Copia y pega un botón en tu web, tu bio de Instagram o tu página de Facebook." %}</p></div>
+<div class="card feature"><div class="ic">{% include "_icon.html" with name="users" size=22 %}</div><h3>{% translate "Fichas de clientes" %}</h3><p>{% translate "Historial, ausencias y gasto de cada cliente. Quien falta a sus citas paga por adelantado." %}</p></div>
+</div>
+</section>
+
+<section class="block">
+<h2>{% translate "Empieza a recibir reservas hoy" %}</h2>
+<p class="sub">{% translate "Tres pasos y tu negocio queda abierto las 24 horas." %}</p>
+<div class="steps">
+<div class="card"><h3>{% translate "Crea tu cuenta" %}</h3><p class="muted">{% translate "Elige tu sector, añade tus servicios, precios y horarios." %}</p></div>
+<div class="card"><h3>{% translate "Conecta tus cobros" %}</h3><p class="muted">{% translate "Activa los pagos online y decide qué servicios requieren señal." %}</p></div>
+<div class="card"><h3>{% translate "Comparte tu enlace" %}</h3><p class="muted">{% translate "Pega el botón de reserva en tu web, Instagram y Facebook." %}</p></div>
+</div>
+</section>
+
+<section class="block">
+<h2>{% translate "Pensado para tu sector" %}</h2>
+<p class="sub">{% translate "Reglas de cobro y cancelación adaptadas a cada tipo de negocio." %}</p>
+<div class="grid">
+<div class="card vert"><div class="ic center">{% include "_icon.html" with name="heart" size=22 %}</div><h3>{% translate "Bienestar" %}</h3><p class="muted">{% translate "Fisioterapia, masajes, yoga, pilates, nutrición." %}</p></div>
+<div class="card vert"><div class="ic center">{% include "_icon.html" with name="scissors" size=22 %}</div><h3>{% translate "Belleza" %}</h3><p class="muted">{% translate "Peluquerías, estética, uñas, barberías." %}</p></div>
+<div class="card vert"><div class="ic center">{% include "_icon.html" with name="briefcase" size=22 %}</div><h3>{% translate "Servicios profesionales" %}</h3><p class="muted">{% translate "Psicología, asesoría, coaching, abogacía." %}</p></div>
+<div class="card vert"><div class="ic center">{% include "_icon.html" with name="moon" size=22 %}</div><h3>{% translate "Espiritual" %}</h3><p class="muted">{% translate "Tarot, terapias holísticas. Pago por adelantado protegido." %}</p></div>
+</div>
+</section>
+
+<section class="block">
+<div class="grid">
+<div class="stat"><b>24/7</b><span class="muted">{% translate "tu agenda abierta, también de madrugada" %}</span></div>
+<div class="stat"><b>15 min</b><span class="muted">{% translate "de bloqueo del hueco mientras el cliente paga" %}</span></div>
+<div class="stat"><b>0</b><span class="muted">{% translate "dobles reservas" %}</span></div>
+</div>
+</section>
+
+<section class="block" id="planes">
+<h2>{% translate "Un plan para cada etapa de tu negocio" %}</h2>
+<p class="sub">{% translate "Empieza con lo básico y activa cobros e IA cuando los necesites." %}</p>
+<div class="grid">
+<div class="card price"><h3>{% translate "Básico" %}</h3><p class="muted">{% translate "Para empezar a recibir reservas." %}</p><ul><li>{% translate "Página de reservas propia" %}</li><li>{% translate "Horarios, excepciones y agenda" %}</li><li>{% translate "Confirmaciones automáticas por email" %}</li></ul><a class="btn secondary" href="{% url 'panel:signup' %}">{% translate "Empezar" %}</a></div>
+<div class="card price featured"><span class="tag">{% translate "Más popular" %}</span><h3>{% translate "Profesional" %}</h3><p class="muted">{% translate "Para acabar con los no-shows." %}</p><ul><li>{% translate "Todo lo del plan Básico" %}</li><li>{% translate "Señales, prepago y SAVAX Secure" %}</li><li>{% translate "Lista de espera automática" %}</li><li>{% translate "Varios profesionales" %}</li></ul><a class="btn" href="{% url 'panel:signup' %}">{% translate "Probar gratis" %}</a></div>
+<div class="card price"><h3>{% translate "Integral" %}</h3><p class="muted">{% translate "Tu secretaria con IA. Próximamente." %}</p><ul><li>{% translate "Asistente de voz que atiende llamadas" %}</li><li>{% translate "Reservas por WhatsApp con IA" %}</li><li>{% translate "App móvil y Tap to Pay" %}</li></ul><a class="btn secondary" href="{% url 'panel:signup' %}">{% translate "Unirme a la lista" %}</a></div>
+</div>
+</section>
+
+<section class="block" id="faq">
+<h2>{% translate "Preguntas frecuentes" %}</h2>
+<div class="narrow" style="margin:2rem auto 0">
+<details><summary>{% translate "¿Necesito conocimientos técnicos?" %}</summary><p>{% translate "No. Te damos tu enlace de reservas y un botón listo para copiar y pegar en tu web o redes sociales." %}</p></details>
+<details><summary>{% translate "¿Cómo cobro las señales?" %}</summary><p>{% translate "Conectas tu cuenta de pagos desde la gestión (Stripe en España y México, Mercado Pago en México y Argentina). El dinero va directamente a tu cuenta." %}</p></details>
+<details><summary>{% translate "¿Qué pasa si un cliente cancela?" %}</summary><p>{% translate "Si cancela dentro del plazo que tú definas, se le devuelve automáticamente. Si no, conservas la señal. El hueco se ofrece a tu lista de espera." %}</p></details>
+<details><summary>{% translate "¿Mis clientes necesitan una app?" %}</summary><p>{% translate "No. Reservan desde el navegador del móvil en menos de un minuto y reciben un enlace para gestionar su cita." %}</p></details>
+</div>
+</section>
+
+<section class="block" style="border:0">
+<div class="cta">
+<h2>{% translate "Tu negocio, siempre abierto." %}</h2>
+<p>{% translate "Crea tu cuenta en 2 minutos y empieza a recibir reservas hoy mismo." %}</p>
+<a class="btn lg cyan" href="{% url 'panel:signup' %}">{% translate "Crear mi cuenta gratis" %} →</a>
+</div>
+</section>
 {% endblock %}
+{% block footer %}{% include "_footer.html" %}{% endblock %}

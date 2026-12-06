@@ -63,3 +63,12 @@ All Stripe webhooks (`payment_intent.succeeded`, `payment_intent.payment_failed`
    * Re-occupied -> automatic full refund (`Refund.create`) or authorization release (`PaymentIntent.cancel`) for `AUTH_CAPTURE`; `Transaction.payment_status = REFUNDED`; `Appointment.cancellation_reason = LATE_PAYMENT_REFUNDED`; notify the client with a waitlist offer for that date.
 6. `payment_intent.payment_failed` leaves the appointment in `HOLD` (the client may retry until it expires). `charge.refunded` -> `REFUNDED`; `charge.dispute.created` -> `DISPUTED`. Each transition is skipped if the transaction is already in the target state.
 
+
+---
+
+## 7. Mercado Pago (Mexico & Argentina)
+`booking/services/mercadopago.py`, `ProviderType.MERCADO_PAGO`. Available where `core/countries.py` lists `MERCADO_PAGO` (`MX`, `AR`); Stripe Connect is not offered in `AR`.
+1. **Onboarding (marketplace OAuth):** the professional is redirected to `auth.mercadopago.com/authorization` (`platform_id=mp`, signed `state` with the company id, 1 h max age). The callback `/gestion/payments/mercadopago/callback/` exchanges the code (`/oauth/token`) and stores `access_token`, `refresh_token` and `public_key` in the Fernet-encrypted `PaymentProvider.credentials`; `extra_data.charges_enabled = True`.
+2. **Checkout Pro:** a preference is created with the seller's token. It carries `marketplace_fee = platform_fee`, `external_reference = Transaction.id`, `notification_url = /api/webhooks/mercadopago`, and an expiry equal to `hold_expires_at`; the waiver timestamp and IP are stored as for Stripe.
+3. **Webhooks:** `x-signature` is validated with the SDK `WebhookSignatureValidator` (`MERCADOPAGO_WEBHOOK_SECRET`). Deliveries are deduplicated in `WebhookEvent` (`mp:<x-request-id>:<data.id>`), the payment is fetched with the seller's token, and `approved` reuses the shared reconciliation (`PaymentService._on_intent_paid`), including the late-payment re-confirm or automatic refund. `refunded` maps to `REFUNDED` and `charged_back` to `DISPUTED`.
+4. **Policies:** `AUTH_CAPTURE` (SAVAX Secure) is Stripe-only. In countries without Stripe it is coerced to `FULL_PREPAY` and hidden in the service form.

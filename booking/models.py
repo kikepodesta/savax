@@ -2,8 +2,21 @@ import secrets
 import uuid
 
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
-from core.models import Client, Company, Modality, Package, PaymentPolicy, PaymentProvider, Service, Tool, Worker
+from core.models import (
+    Client,
+    Company,
+    LegalDocument,
+    LegalDocumentKind,
+    Modality,
+    Package,
+    PaymentPolicy,
+    PaymentProvider,
+    Service,
+    Tool,
+    Worker,
+)
 
 
 def generate_cancellation_token() -> str:
@@ -11,78 +24,78 @@ def generate_cancellation_token() -> str:
 
 
 class AppointmentStatus(models.TextChoices):
-    HOLD = "HOLD", "Reserva temporal"
-    PENDING_PAYMENT = "PENDING_PAYMENT", "Pago pendiente"
-    CONFIRMED = "CONFIRMED", "Confirmada"
-    IN_PROGRESS = "IN_PROGRESS", "En curso"
-    COMPLETED = "COMPLETED", "Completada"
-    CANCELLED_CLIENT = "CANCELLED_CLIENT", "Cancelada por cliente"
-    CANCELLED_COMPANY = "CANCELLED_COMPANY", "Cancelada por negocio"
-    NO_SHOW = "NO_SHOW", "No-show"
+    HOLD = "HOLD", _("Reserva temporal")
+    PENDING_PAYMENT = "PENDING_PAYMENT", _("Pago pendiente")
+    CONFIRMED = "CONFIRMED", _("Confirmada")
+    IN_PROGRESS = "IN_PROGRESS", _("En curso")
+    COMPLETED = "COMPLETED", _("Completada")
+    CANCELLED_CLIENT = "CANCELLED_CLIENT", _("Cancelada por cliente")
+    CANCELLED_COMPANY = "CANCELLED_COMPANY", _("Cancelada por negocio")
+    NO_SHOW = "NO_SHOW", _("No-show")
 
 
 class BookingChannel(models.TextChoices):
-    WEB_WIDGET = "WEB_WIDGET", "Web widget"
-    WHATSAPP_AI = "WHATSAPP_AI", "WhatsApp AI"
-    VOICE_AI = "VOICE_AI", "Voice AI"
-    APP_MANUAL = "APP_MANUAL", "Manual"
+    WEB_WIDGET = "WEB_WIDGET", _("Web widget")
+    WHATSAPP_AI = "WHATSAPP_AI", _("WhatsApp AI")
+    VOICE_AI = "VOICE_AI", _("Voice AI")
+    APP_MANUAL = "APP_MANUAL", _("Manual")
 
 
 class CancellationReason(models.TextChoices):
-    HOLD_EXPIRED = "HOLD_EXPIRED", "HOLD expirado"
-    WAITLIST_HOLD_EXPIRED = "WAITLIST_HOLD_EXPIRED", "Ventana de waitlist expirada"
-    CLIENT_REQUEST = "CLIENT_REQUEST", "Solicitud del cliente"
-    COMPANY_REQUEST = "COMPANY_REQUEST", "Solicitud del negocio"
-    LATE_PAYMENT_REFUNDED = "LATE_PAYMENT_REFUNDED", "Pago tardío reembolsado"
+    HOLD_EXPIRED = "HOLD_EXPIRED", _("HOLD expirado")
+    WAITLIST_HOLD_EXPIRED = "WAITLIST_HOLD_EXPIRED", _("Ventana de waitlist expirada")
+    CLIENT_REQUEST = "CLIENT_REQUEST", _("Solicitud del cliente")
+    COMPANY_REQUEST = "COMPANY_REQUEST", _("Solicitud del negocio")
+    LATE_PAYMENT_REFUNDED = "LATE_PAYMENT_REFUNDED", _("Pago tardío reembolsado")
 
 
 class TimeRange(models.TextChoices):
-    MORNING = "MORNING", "Mañana (< 14:00)"
-    AFTERNOON = "AFTERNOON", "Tarde (>= 14:00)"
-    ANY = "ANY", "Cualquiera"
+    MORNING = "MORNING", _("Mañana (< 14:00)")
+    AFTERNOON = "AFTERNOON", _("Tarde (>= 14:00)")
+    ANY = "ANY", _("Cualquiera")
 
 
 class WaitlistStatus(models.TextChoices):
-    WAITING = "WAITING", "En espera"
-    NOTIFIED = "NOTIFIED", "Notificado"
-    BOOKED = "BOOKED", "Reservado"
-    EXPIRED = "EXPIRED", "Expirado"
+    WAITING = "WAITING", _("En espera")
+    NOTIFIED = "NOTIFIED", _("Notificado")
+    BOOKED = "BOOKED", _("Reservado")
+    EXPIRED = "EXPIRED", _("Expirado")
 
 
 class PaymentMethod(models.TextChoices):
-    CARD = "CARD", "Tarjeta"
-    APPLE_GOOGLE_PAY = "APPLE_GOOGLE_PAY", "Apple/Google Pay"
-    BIZUM = "BIZUM", "Bizum"
-    TAP_TO_PAY = "TAP_TO_PAY", "Tap to Pay"
-    PACKAGE_CREDIT = "PACKAGE_CREDIT", "Bono"
-    CASH = "CASH", "Efectivo"
+    CARD = "CARD", _("Tarjeta")
+    APPLE_GOOGLE_PAY = "APPLE_GOOGLE_PAY", _("Apple/Google Pay")
+    BIZUM = "BIZUM", _("Bizum")
+    TAP_TO_PAY = "TAP_TO_PAY", _("Tap to Pay")
+    PACKAGE_CREDIT = "PACKAGE_CREDIT", _("Bono")
+    CASH = "CASH", _("Efectivo")
 
 
 class PaymentStatus(models.TextChoices):
-    UNPAID = "UNPAID", "Sin pagar"
-    AUTHORIZED = "AUTHORIZED", "Autorizado"
-    CAPTURED = "CAPTURED", "Cobrado"
-    PARTIAL_DEPOSIT = "PARTIAL_DEPOSIT", "Depósito"
-    REFUNDED = "REFUNDED", "Reembolsado"
-    DISPUTED = "DISPUTED", "Disputado"
+    UNPAID = "UNPAID", _("Sin pagar")
+    AUTHORIZED = "AUTHORIZED", _("Autorizado")
+    CAPTURED = "CAPTURED", _("Cobrado")
+    PARTIAL_DEPOSIT = "PARTIAL_DEPOSIT", _("Depósito")
+    REFUNDED = "REFUNDED", _("Reembolsado")
+    DISPUTED = "DISPUTED", _("Disputado")
 
 
 class InteractionChannel(models.TextChoices):
-    VOICE_AI = "VOICE_AI", "Voice AI"
-    WHATSAPP = "WHATSAPP", "WhatsApp"
-    SMS = "SMS", "SMS"
-    EMAIL = "EMAIL", "Email"
+    VOICE_AI = "VOICE_AI", _("Voice AI")
+    WHATSAPP = "WHATSAPP", _("WhatsApp")
+    SMS = "SMS", _("SMS")
+    EMAIL = "EMAIL", _("Email")
 
 
 class InteractionDirection(models.TextChoices):
-    INBOUND = "INBOUND", "Inbound"
-    OUTBOUND = "OUTBOUND", "Outbound"
+    INBOUND = "INBOUND", _("Inbound")
+    OUTBOUND = "OUTBOUND", _("Outbound")
 
 
 class InteractionStatus(models.TextChoices):
-    COMPLETED = "COMPLETED", "Completed"
-    TRANSFERRED_HUMAN = "TRANSFERRED_HUMAN", "Transferred to human"
-    FAILED = "FAILED", "Failed"
+    COMPLETED = "COMPLETED", _("Completed")
+    TRANSFERRED_HUMAN = "TRANSFERRED_HUMAN", _("Transferred to human")
+    FAILED = "FAILED", _("Failed")
 
 
 BLOCKING_STATUSES = (
@@ -224,3 +237,35 @@ class WebhookEvent(models.Model):
 
     class Meta:
         db_table = "webhook_event"
+
+
+class ConsentRecord(models.Model):
+    """Evidence of a client accepting a legal document when booking (what, which version, when, from where)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="consent_records")
+    appointment = models.ForeignKey(
+        Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name="consents"
+    )
+    client = models.ForeignKey(Client, on_delete=models.SET_NULL, null=True, blank=True, related_name="consents")
+    document = models.ForeignKey(
+        LegalDocument, on_delete=models.PROTECT, null=True, blank=True, related_name="acceptances"
+    )
+    kind = models.CharField(max_length=10, choices=LegalDocumentKind.choices)
+    version = models.CharField(max_length=20, blank=True)
+    content_hash = models.CharField(max_length=64, blank=True)
+    consent_text = models.TextField(blank=True, help_text="Checkbox label exactly as shown to the client")
+    accepted_at = models.DateTimeField()
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=512, blank=True)
+    language = models.CharField(max_length=10, blank=True)
+    country = models.CharField(max_length=2, blank=True)
+    channel = models.CharField(max_length=20, choices=BookingChannel.choices)
+
+    class Meta:
+        db_table = "consent_record"
+        ordering = ["-accepted_at"]
+        indexes = [models.Index(fields=["company", "accepted_at"], name="consent_company_at_idx")]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} v{self.version} @ {self.accepted_at:%Y-%m-%d %H:%M}"

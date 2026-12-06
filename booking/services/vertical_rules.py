@@ -1,11 +1,11 @@
 """Payment-policy resolution and vertical risk isolation (Spec 01 §3.4, Spec 02 §4)."""
 
+from django.utils.translation import gettext_lazy as _
+
 from core.models import Client, Company, PaymentPolicy, Service
 
-SPIRITUAL_DISCLAIMER = (
-    "Servicio con fines exclusivamente de entretenimiento y desarrollo personal; "
-    "no se garantizan resultados. (Entertainment and personal development purposes only; "
-    "no guaranteed outcomes.)"
+SPIRITUAL_DISCLAIMER = _(
+    "Servicio con fines exclusivamente de entretenimiento y desarrollo personal; no se garantizan resultados."
 )
 
 UPFRONT_POLICIES = (PaymentPolicy.DEPOSIT, PaymentPolicy.FULL_PREPAY)
@@ -14,6 +14,8 @@ UPFRONT_POLICIES = (PaymentPolicy.DEPOSIT, PaymentPolicy.FULL_PREPAY)
 def allowed_policies(company: Company) -> list[str]:
     if company.is_spiritual:
         return list(UPFRONT_POLICIES)
+    if not company.country_config.stripe_supported:
+        return [p for p in PaymentPolicy.values if p != PaymentPolicy.AUTH_CAPTURE]
     return list(PaymentPolicy.values)
 
 
@@ -27,6 +29,8 @@ def _upfront_policy_for(service: Service) -> str:
 
 def resolve_payment_policy(company: Company, service: Service, client: Client | None, payments_enabled: bool) -> str:
     policy = service.payment_policy
+    if policy == PaymentPolicy.AUTH_CAPTURE and not company.country_config.stripe_supported:
+        policy = PaymentPolicy.FULL_PREPAY
     if company.is_spiritual and policy not in UPFRONT_POLICIES:
         policy = _upfront_policy_for(service)
     if (

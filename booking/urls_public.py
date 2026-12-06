@@ -6,6 +6,8 @@ app_name = "public"
 
 urlpatterns = [
     path("", v.home, name="home"),
+    path("legal/d/<uuid:pk>/", v.legal_document, name="legal_document"),
+    path("legal/<slug:kind>/", v.legal, name="legal"),
     path("b/<str:token>/", v.manage, name="manage"),
     path("b/<str:token>/cancel/", v.cancel, name="cancel"),
     path("b/<str:token>/reschedule/", v.reschedule, name="reschedule"),

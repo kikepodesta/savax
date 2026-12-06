@@ -5,6 +5,8 @@ x-app: &app
       INSTALL_DEV: "${INSTALL_DEV:-false}"
   image: savax-app
   env_file: .env
+  volumes:
+    - media:/app/media
   environment:
     DATABASE_URL: postgres://${POSTGRES_USER:-savax}:${POSTGRES_PASSWORD:-savax}@postgres:5432/${POSTGRES_DB:-savax}
     REDIS_URL: redis://redis:6379/0
@@ -83,6 +85,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  media:
   pgdata:
   redisdata:
   caddy_data:

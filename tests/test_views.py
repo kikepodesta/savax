@@ -107,13 +107,21 @@ def test_signup_creates_tenant(client):
             "business_name": "Estudio Uñas",
             "slug": "unas",
             "vertical_type": "BEAUTY",
+            "country": "MX",
+            "timezone": "America/Cancun",
             "owner_name": "Eva",
             "email": "eva@x.es",
             "password": "supersecret1",
         },
     )
     assert r.status_code == 302
-    assert Worker.objects.get(user__email="eva@x.es").company.slug == "unas"
+    company = Worker.objects.get(user__email="eva@x.es").company
+    assert (company.slug, company.country, company.timezone, company.currency) == (
+        "unas",
+        "MX",
+        "America/Cancun",
+        "MXN",
+    )
 
 
 def test_api_availability_and_booking(client, company, worker, free_service, target_day):

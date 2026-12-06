@@ -1,29 +1,32 @@
-{% extends "public/_base.html" %}{% load savax %}
+{% extends "public/_base.html" %}{% load savax i18n %}
 {% block body %}
 <div class="card">
-<h2 style="margin-top:0">Tu cita <span class="badge {{ appt.status }}">{{ appt.get_status_display }}</span></h2>
-<p><strong>{{ appt.service.name }}</strong>{% if appt.worker %} con {{ appt.worker.name }}{% endif %}</p>
+<div class="page-head"><h2>{% translate "Tu cita" %}</h2><span class="badge {{ appt.status }}">{{ appt.get_status_display }}</span></div>
+<p><strong>{{ appt.service.name }}</strong>{% if appt.worker %} · {{ appt.worker.name }}{% endif %}</p>
 <p>{{ appt.start_at|date:"l j F Y" }} · {{ appt.start_at|time:"H:i" }}–{{ appt.end_at|time:"H:i" }} · {{ appt.get_modality_display }}</p>
-<p class="muted">Precio: {{ appt.price_snapshot|money:appt.service.currency }}{% if appt.package %} · canjeado con bono{% endif %}</p>
+<p class="muted">{% translate "Precio" %}: {{ appt.price_snapshot|money:appt.service.currency }}{% if appt.package %} · {% translate "canjeado con bono" %}{% endif %}</p>
 {% if hold_alive %}
 <div class="notice">
-{% if waitlist_entry %}¡Se ha liberado un hueco de tu lista de espera! {% endif %}
-Hueco reservado para ti hasta las <strong>{{ appt.hold_expires_at|time:"H:i" }}</strong>.
+{% if waitlist_entry %}{% translate "¡Se ha liberado un hueco de tu lista de espera!" %} {% endif %}
+{% blocktranslate with until=appt.hold_expires_at|time:"H:i" %}Hueco reservado para ti hasta las <strong>{{ until }}</strong>.{% endblocktranslate %}
 </div>
-{% if needs_payment %}<a class="btn" href="{% url 'public:pay' appt.cancellation_token %}">Completar pago</a>
-{% else %}<form method="post" action="{% url 'public:confirm_hold' appt.cancellation_token %}" class="inline">{% csrf_token %}<button>Confirmar reserva</button></form>{% endif %}
+{% if needs_payment %}<a class="btn" href="{% url 'public:pay' appt.cancellation_token %}">{% translate "Completar pago" %}</a>
+{% else %}<form method="post" action="{% url 'public:confirm_hold' appt.cancellation_token %}">{% csrf_token %}{% if consent_form %}{% include "_form.html" with form=consent_form %}{% endif %}<button>{% translate "Confirmar reserva" %}</button></form>{% endif %}
 {% elif appt.status == "CANCELLED_COMPANY" and appt.cancellation_reason == "HOLD_EXPIRED" %}
-<div class="notice">La reserva provisional caducó. <a href="{% url 'public:slots' company.slug appt.service.id %}">Elige otro horario</a>.</div>
+<div class="notice">{% translate "La reserva provisional caducó." %} <a href="{% url 'public:slots' company.slug appt.service.id %}">{% translate "Elige otro horario" %}</a>.</div>
 {% endif %}
-{% for t in transactions %}<p class="muted">Pago: {{ t.gross_amount|money:t.currency }} · <span class="badge {{ t.payment_status }}">{{ t.get_payment_status_display }}</span></p>{% endfor %}
+{% for t in transactions %}<p class="muted">{% translate "Pago" %}: {{ t.gross_amount|money:t.currency }} · <span class="badge {{ t.payment_status }}">{{ t.get_payment_status_display }}</span></p>{% endfor %}
 {% if can_cancel or can_reschedule %}
-<hr>
-<p class="muted">Puedes cambiar o cancelar sin coste hasta {{ appt.service.cancel_window_hrs }} h antes de la cita.{% if not within_window %} El plazo ya ha pasado: cancelar ahora puede implicar perder el pago.{% endif %}</p>
+<hr style="border:0;border-top:1px solid var(--line);margin:1.2rem 0">
+<p class="muted">{% blocktranslate with hrs=appt.service.cancel_window_hrs %}Puedes cambiar o cancelar sin coste hasta {{ hrs }} h antes de la cita.{% endblocktranslate %}{% if not within_window %} {% translate "El plazo ya ha pasado: cancelar ahora puede implicar perder el pago." %}{% endif %}</p>
 <div class="row">
-{% if can_reschedule %}<a class="btn secondary" href="{% url 'public:reschedule' appt.cancellation_token %}">Cambiar hora</a>{% endif %}
-{% if can_cancel %}<a class="btn danger" href="{% url 'public:cancel' appt.cancellation_token %}">Cancelar cita</a>{% endif %}
+{% if can_reschedule %}<a class="btn secondary" href="{% url 'public:reschedule' appt.cancellation_token %}">{% translate "Cambiar hora" %}</a>{% endif %}
+{% if can_cancel %}<a class="btn danger" href="{% url 'public:cancel' appt.cancellation_token %}">{% translate "Cancelar cita" %}</a>{% endif %}
 </div>
 {% endif %}
 </div>
-<p class="muted">Guarda este enlace para gestionar tu cita.</p>
+{% return_url company as back_url %}{% if back_url %}
+<a class="btn lg" style="width:100%;margin-bottom:.8rem" href="{{ back_url }}">{% include "_icon.html" with name="arrow-left" size=16 %} {% blocktranslate with name=company.business_name %}Volver a {{ name }}{% endblocktranslate %}</a>
+{% endif %}
+<p class="muted" style="text-align:center">{% translate "Guarda este enlace para gestionar tu cita." %}</p>
 {% endblock %}

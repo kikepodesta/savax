@@ -32,6 +32,16 @@ class BookingIn(Schema):
     modality: str = "IN_PERSON"
     client_notes: str = ""
     gdpr_consent: bool = False
+    accepted_documents: list[UUID] = []
+
+
+class LegalDocumentOut(Schema):
+    id: UUID
+    kind: str
+    version: str
+    title: str
+    content_hash: str
+    url: str
 
 
 class BookingOut(Schema):

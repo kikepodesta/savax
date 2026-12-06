@@ -11,6 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from booking.models import (
     Appointment,
@@ -46,9 +47,15 @@ class WebhookSignatureError(Exception):
 
 
 def get_active_provider(company: Company) -> PaymentProvider | None:
-    return PaymentProvider.objects.filter(
-        company_id=company.id, provider_type=ProviderType.STRIPE_CONNECT, extra_data__charges_enabled=True
-    ).first()
+    return (
+        PaymentProvider.objects.filter(
+            company_id=company.id,
+            provider_type__in=company.country_config.payment_providers,
+            extra_data__charges_enabled=True,
+        )
+        .order_by("provider_type")
+        .first()
+    )
 
 
 # ----------------------------------------------------------------------
@@ -61,7 +68,7 @@ class StripeGateway:
     def create_account(self, company: Company, email: str | None) -> dict:
         account = stripe.Account.create(
             type="express",
-            country="ES",
+            country=company.country,
             email=email,
             capabilities={"card_payments": {"requested": True}, "transfers": {"requested": True}},
             business_profile={"name": company.business_name},
@@ -188,6 +195,8 @@ class PaymentService:
 
     # --- Onboarding ----------------------------------------------------
     def start_onboarding(self, company: Company, email: str | None, refresh_url: str, return_url: str) -> str:
+        if not company.country_config.stripe_supported:
+            raise PaymentProviderError(_("Stripe no está disponible para negocios en este país."))
         with transaction.atomic():
             Company.objects.select_for_update().get(id=company.id)
             provider = PaymentProvider.objects.filter(
@@ -252,12 +261,12 @@ class PaymentService:
                 .get(id=appointment.id, company_id=company.id)
             )
             if appt.status != AppointmentStatus.HOLD:
-                raise InvalidBookingRequestError("Esta cita no tiene un pago pendiente.")
+                raise InvalidBookingRequestError(_("Esta cita no tiene un pago pendiente."))
             if appt.hold_expires_at <= self.now:
                 raise HoldExpiredError()
             amount = amount_due(appt.payment_policy, appt.price_snapshot, appt.service.deposit_amount)
             if amount <= 0:
-                raise InvalidBookingRequestError("Esta reserva no requiere pago.")
+                raise InvalidBookingRequestError(_("Esta reserva no requiere pago."))
 
             tx = appt.transactions.filter(
                 payment_status=PaymentStatus.UNPAID, payment_provider_intent_id__isnull=False
