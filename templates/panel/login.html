@@ -1,10 +1,14 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "auth_base.html" %}{% load i18n %}
 {% block title %}{% translate "Iniciar sesión" %} · SAVAX{% endblock %}
 {% block content %}
-<div class="auth-wrap"><div class="card">
 <h2>{% translate "Bienvenido de nuevo" %}</h2>
-<p class="muted">{% translate "Accede a la gestión de tu negocio." %}</p>
-<form method="post">{% csrf_token %}{% include "_form.html" %}<button style="width:100%">{% translate "Entrar" %}</button></form>
-<p class="muted" style="text-align:center">{% translate "¿No tienes cuenta?" %} <a href="{% url 'panel:signup' %}">{% translate "Regístrate gratis" %}</a></p>
-</div></div>
+<p class="sub">{% translate "Accede a la gestión de tu negocio." %}</p>
+<form method="post">{% csrf_token %}
+{{ form.non_field_errors }}
+<p>{{ form.username.label_tag }} {{ form.username }}{{ form.username.errors }}</p>
+<p>{{ form.password.label_tag }} {{ form.password }}{{ form.password.errors }}</p>
+<div class="auth-links"><span></span><a href="{% url 'panel:password_reset' %}">{% translate "¿Olvidaste tu contraseña?" %}</a></div>
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+<button style="width:100%">{% translate "Entrar" %}</button></form>
+<p class="auth-foot">{% translate "¿No tienes cuenta?" %} <a href="{% url 'panel:signup' %}">{% translate "Regístrate gratis" %}</a></p>
 {% endblock %}

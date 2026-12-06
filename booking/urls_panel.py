@@ -1,13 +1,19 @@
-from django.contrib.auth import views as auth_views
 from django.urls import path
 
+from . import views_auth as auth
 from . import views_panel as v
 
 app_name = "panel"
 
 urlpatterns = [
-    path("login/", auth_views.LoginView.as_view(template_name="panel/login.html"), name="login"),
-    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("login/", auth.LoginView.as_view(), name="login"),
+    path("logout/", auth.auth_views.LogoutView.as_view(), name="logout"),
+    path("password/reset/", auth.PasswordResetView.as_view(), name="password_reset"),
+    path("password/reset/sent/", auth.PasswordResetDoneView.as_view(), name="password_reset_done"),
+    path("password/reset/<uidb64>/<token>/", auth.PasswordResetConfirmView.as_view(), name="password_reset_confirm"),
+    path("password/reset/complete/", auth.PasswordResetCompleteView.as_view(), name="password_reset_complete"),
+    path("empresa/", v.company_profile, name="company_profile"),
+    path("cuenta/", v.account, name="account"),
     path("signup/", v.signup, name="signup"),
     path("", v.agenda, name="agenda"),
     path("agenda/events/", v.agenda_events, name="agenda_events"),

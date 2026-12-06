@@ -4,7 +4,19 @@ import uuid
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from core.models import Client, Company, Modality, Package, PaymentPolicy, PaymentProvider, Service, Tool, Worker
+from core.models import (
+    Client,
+    Company,
+    LegalDocument,
+    LegalDocumentKind,
+    Modality,
+    Package,
+    PaymentPolicy,
+    PaymentProvider,
+    Service,
+    Tool,
+    Worker,
+)
 
 
 def generate_cancellation_token() -> str:
@@ -225,3 +237,35 @@ class WebhookEvent(models.Model):
 
     class Meta:
         db_table = "webhook_event"
+
+
+class ConsentRecord(models.Model):
+    """Evidence of a client accepting a legal document when booking (what, which version, when, from where)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="consent_records")
+    appointment = models.ForeignKey(
+        Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name="consents"
+    )
+    client = models.ForeignKey(Client, on_delete=models.SET_NULL, null=True, blank=True, related_name="consents")
+    document = models.ForeignKey(
+        LegalDocument, on_delete=models.PROTECT, null=True, blank=True, related_name="acceptances"
+    )
+    kind = models.CharField(max_length=10, choices=LegalDocumentKind.choices)
+    version = models.CharField(max_length=20, blank=True)
+    content_hash = models.CharField(max_length=64, blank=True)
+    consent_text = models.TextField(blank=True, help_text="Checkbox label exactly as shown to the client")
+    accepted_at = models.DateTimeField()
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=512, blank=True)
+    language = models.CharField(max_length=10, blank=True)
+    country = models.CharField(max_length=2, blank=True)
+    channel = models.CharField(max_length=20, choices=BookingChannel.choices)
+
+    class Meta:
+        db_table = "consent_record"
+        ordering = ["-accepted_at"]
+        indexes = [models.Index(fields=["company", "accepted_at"], name="consent_company_at_idx")]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} v{self.version} @ {self.accepted_at:%Y-%m-%d %H:%M}"

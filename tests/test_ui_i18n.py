@@ -74,7 +74,7 @@ def test_integration_guide_shows_booking_link_and_snippets(owner_client, company
     settings.SITE_URL = "https://savax.app"
     body = owner_client.get(reverse("panel:integrate")).content.decode()
     assert f"https://savax.app/{company.slug}/" in body
-    assert "https://savax.app/static/js/savax-widget.js" in body
+    assert "https://savax.app/widget.js" in body
     assert "Instagram" in body and "Facebook" in body
 
 
