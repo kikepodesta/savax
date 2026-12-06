@@ -12,7 +12,7 @@
 <button type="submit" style="width:100%">{% translate "Continuar al pago" %}</button>
 </form>
 {% elif checkout.simulated %}
-<div class="notice">{% translate "Modo desarrollo: Stripe no está configurado. Simula el pago para probar el flujo." %}</div>
+<div class="notice">{% translate "Modo desarrollo: la pasarela de pago no está configurada. Simula el pago para probar el flujo." %}</div>
 <form method="post" action="{% url 'public:pay_simulate' appt.cancellation_token %}">{% csrf_token %}<button>{% translate "Simular pago correcto" %}</button></form>
 {% else %}
 <form id="payment-form"><div id="payment-element"></div><p id="payment-error" class="errorlist"></p><button id="submit" style="width:100%">{% translate "Pagar" %}</button></form>

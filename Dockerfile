@@ -15,7 +15,7 @@ RUN pip install -r requirements.txt && if [ "$INSTALL_DEV" = "true" ]; then pip 
 COPY . .
 RUN DJANGO_SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput
 
-RUN useradd --create-home --uid 1000 savax && chown -R savax /app
+RUN mkdir -p /app/media && useradd --create-home --uid 1000 savax && chown -R savax /app
 USER savax
 
 EXPOSE 8000

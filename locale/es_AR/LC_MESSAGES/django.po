@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:51+0100\n"
+"POT-Creation-Date: 2026-12-02 10:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,420 +18,509 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: booking/forms.py:15 booking/forms.py:45
+#: booking/forms.py:46
+msgid ""
+"Hemos actualizado los términos legales mientras reservabas. Revísalos y "
+"vuelve a aceptarlos."
+msgstr ""
+"Actualizamos los términos legales mientras reservabas. Revisalos y volvé a "
+"aceptarlos."
+
+#: booking/forms.py:62 booking/forms.py:139
 msgid "Nombre completo"
 msgstr ""
 
-#: booking/forms.py:16 booking/forms.py:46 booking/forms.py:204
-#: core/models.py:58 templates/panel/clients.html:5
+#: booking/forms.py:63 booking/forms.py:140 booking/forms.py:298
+#: core/models.py:59 templates/panel/clients.html:5
 msgid "Teléfono"
 msgstr ""
 
-#: booking/forms.py:17 booking/forms.py:47 booking/forms.py:205
-#: booking/forms.py:223 booking/models.py:75
+#: booking/forms.py:64 booking/forms.py:141 booking/forms.py:299
+#: booking/forms.py:317 booking/forms.py:523 booking/models.py:87
+#: templates/panel/password_reset.html:8
 msgid "Email"
 msgstr ""
 
-#: booking/forms.py:18
+#: booking/forms.py:65
 msgid "Modalidad"
 msgstr ""
 
-#: booking/forms.py:19
+#: booking/forms.py:66
 msgid "Notas"
 msgstr ""
 
-#: booking/forms.py:21 core/countries.py:38
-msgid "Acepto el tratamiento de mis datos para gestionar la cita (RGPD)."
+#: booking/forms.py:99
+#, python-format
+msgid "He leído y acepto los %(terms)s y la %(privacy)s de SAVAX."
 msgstr ""
 
-#: booking/forms.py:33
+#: booking/forms.py:100 core/models.py:449
+msgid "Términos y condiciones"
+msgstr ""
+
+#: booking/forms.py:101 core/models.py:450
+msgid "Política de privacidad"
+msgstr ""
+
+#: booking/forms.py:109
 msgid "Acepto la política de cancelación del servicio."
 msgstr ""
 
-#: booking/forms.py:48 templates/panel/waitlist.html:4
+#: booking/forms.py:142 templates/panel/waitlist.html:4
 msgid "Fecha deseada"
 msgstr ""
 
-#: booking/forms.py:49 templates/panel/waitlist.html:4
+#: booking/forms.py:143 templates/panel/waitlist.html:4
 msgid "Franja"
 msgstr ""
 
-#: booking/forms.py:69
+#: booking/forms.py:163
 msgid "Importe no válido"
 msgstr ""
 
-#: booking/forms.py:73
+#: booking/forms.py:167
 msgid "Precio (€)"
 msgstr ""
 
-#: booking/forms.py:74
+#: booking/forms.py:168
 msgid "Depósito (€)"
 msgstr ""
 
-#: booking/forms.py:76
+#: booking/forms.py:170
 msgid "Modalidades"
 msgstr ""
 
-#: booking/forms.py:95 templates/panel/clients.html:5
+#: booking/forms.py:189 booking/forms.py:495 templates/panel/clients.html:5
 #: templates/panel/services.html:5
 msgid "Nombre"
 msgstr ""
 
-#: booking/forms.py:96
+#: booking/forms.py:190 core/models.py:151
 msgid "Descripción"
 msgstr ""
 
-#: booking/forms.py:97
+#: booking/forms.py:191
 msgid "Duración (min)"
 msgstr ""
 
-#: booking/forms.py:98
+#: booking/forms.py:192
 msgid "Margen tras la cita (min)"
 msgstr ""
 
-#: booking/forms.py:99
+#: booking/forms.py:193 templates/panel/company_profile.html:57
 msgid "Moneda"
 msgstr ""
 
-#: booking/forms.py:100
+#: booking/forms.py:194
 msgid "Política de pago"
 msgstr ""
 
-#: booking/forms.py:101
+#: booking/forms.py:195
 msgid "Plazo de cancelación (h)"
 msgstr ""
 
-#: booking/forms.py:102
+#: booking/forms.py:196
 msgid "Admite bonos"
 msgstr ""
 
-#: booking/forms.py:103 templates/panel/services.html:7
+#: booking/forms.py:197 core/models.py:470 templates/panel/services.html:7
 msgid "Activo"
 msgstr ""
 
-#: booking/forms.py:109
+#: booking/forms.py:203
 #, python-format
 msgid "Precio (%(currency)s)"
 msgstr ""
 
-#: booking/forms.py:110
+#: booking/forms.py:204
 #, python-format
 msgid "Depósito (%(currency)s)"
 msgstr ""
 
-#: booking/forms.py:118
+#: booking/forms.py:212
 msgid "El servicio contiene términos prohibidos por los Términos de SAVAX."
 msgstr ""
 
-#: booking/forms.py:120
+#: booking/forms.py:214
 msgid "Indica el importe del depósito."
 msgstr ""
 
-#: booking/forms.py:122
+#: booking/forms.py:216
 msgid "El depósito no puede superar el precio."
 msgstr ""
 
-#: booking/forms.py:135 templates/panel/exceptions.html:6
+#: booking/forms.py:229 templates/panel/exceptions.html:6
 #: templates/panel/schedule.html:5
 msgid "Todo el negocio"
 msgstr ""
 
-#: booking/forms.py:142 booking/forms.py:169 booking/forms.py:201
+#: booking/forms.py:236 booking/forms.py:263 booking/forms.py:295
 #: templates/panel/exceptions.html:5 templates/panel/schedule.html:4
 #: templates/public/home.html:61
 msgid "Profesional"
 msgstr ""
 
-#: booking/forms.py:142 templates/panel/agenda.html:16
+#: booking/forms.py:236 templates/panel/agenda.html:16
 #: templates/panel/schedule.html:4
 msgid "Día"
 msgstr ""
 
-#: booking/forms.py:142
+#: booking/forms.py:236
 msgid "Desde"
 msgstr ""
 
-#: booking/forms.py:142
+#: booking/forms.py:236
 msgid "Hasta"
 msgstr ""
 
-#: booking/forms.py:156
+#: booking/forms.py:250
 msgid "La hora de inicio debe ser anterior a la de fin."
 msgstr ""
 
-#: booking/forms.py:170 templates/panel/client_detail.html:7
+#: booking/forms.py:264 templates/panel/client_detail.html:7
 #: templates/panel/exceptions.html:5
 msgid "Fecha"
 msgstr ""
 
-#: booking/forms.py:171
+#: booking/forms.py:265
 msgid "Día bloqueado"
 msgstr ""
 
-#: booking/forms.py:172
+#: booking/forms.py:266
 msgid "Horario especial desde"
 msgstr ""
 
-#: booking/forms.py:173
+#: booking/forms.py:267
 msgid "Horario especial hasta"
 msgstr ""
 
-#: booking/forms.py:191
+#: booking/forms.py:285
 msgid "Indica un horario especial válido o marca el día como bloqueado."
 msgstr ""
 
-#: booking/forms.py:200 templates/panel/client_detail.html:7
+#: booking/forms.py:294 templates/panel/client_detail.html:7
 #: templates/panel/waitlist.html:4
 msgid "Servicio"
 msgstr ""
 
-#: booking/forms.py:202
+#: booking/forms.py:296
 msgid "Inicio"
 msgstr ""
 
-#: booking/forms.py:203 templates/panel/appointment_detail.html:7
+#: booking/forms.py:297 templates/panel/appointment_detail.html:7
 #: templates/panel/waitlist.html:4
 msgid "Cliente"
 msgstr ""
 
-#: booking/forms.py:207
+#: booking/forms.py:301
 msgid "Enviar enlace de pago online (si el servicio lo requiere)"
 msgstr ""
 
-#: booking/forms.py:217
+#: booking/forms.py:311 booking/forms.py:379
 msgid "Nombre del negocio"
 msgstr ""
 
-#: booking/forms.py:218
+#: booking/forms.py:312
 msgid "URL pública (slug)"
 msgstr ""
 
-#: booking/forms.py:219
+#: booking/forms.py:313 booking/forms.py:380
 msgid "Sector"
 msgstr ""
 
-#: booking/forms.py:220
+#: booking/forms.py:314 core/admin.py:72 core/admin.py:147 core/models.py:395
+#: core/models.py:459 templates/panel/company_profile.html:56
 msgid "País"
 msgstr ""
 
-#: booking/forms.py:221
+#: booking/forms.py:315 booking/forms.py:381 booking/forms.py:401
 msgid "Zona horaria"
 msgstr ""
 
-#: booking/forms.py:222
+#: booking/forms.py:316
 msgid "Tu nombre"
 msgstr ""
 
-#: booking/forms.py:224
+#: booking/forms.py:318
 msgid "Contraseña"
 msgstr ""
 
-#: booking/forms.py:252
+#: booking/forms.py:346
 msgid "Esta URL no está disponible."
 msgstr ""
 
-#: booking/forms.py:260
+#: booking/forms.py:354 booking/forms.py:508
 msgid "Ya existe una cuenta con este email."
 msgstr ""
 
-#: booking/models.py:15
-msgid "Reserva temporal"
+#: booking/forms.py:382 booking/forms.py:407
+msgid "Antelación mínima para reservar (min)"
 msgstr ""
 
-#: booking/models.py:16
-msgid "Pago pendiente"
+#: booking/forms.py:383 booking/forms.py:410
+msgid "Ausencias para exigir pago por adelantado"
 msgstr ""
 
-#: booking/models.py:17 templates/panel/agenda.html:6
-msgid "Confirmada"
+#: booking/forms.py:386
+msgid "Se muestra en tu página de reservas."
 msgstr ""
 
-#: booking/models.py:18
-msgid "En curso"
+#: booking/forms.py:387
+msgid "Tu usuario, sin @."
 msgstr ""
 
-#: booking/models.py:19 templates/panel/agenda.html:6
-msgid "Completada"
+#: booking/forms.py:404
+msgid ""
+"PNG, JPG o WebP de hasta 2 MB. Mejor horizontal y con fondo transparente."
 msgstr ""
 
-#: booking/models.py:20
-msgid "Cancelada por cliente"
+#: booking/forms.py:424
+msgid "Teléfono no válido."
 msgstr ""
 
-#: booking/models.py:21
-msgid "Cancelada por negocio"
+#: booking/forms.py:432
+msgid "El logo no puede superar los 2 MB."
 msgstr ""
 
-#: booking/models.py:22 templates/panel/agenda.html:6
-msgid "No-show"
+#: booking/forms.py:434
+msgid "Formato no admitido. Usa PNG, JPG o WebP."
+msgstr "Formato no admitido. Usá PNG, JPG o WebP."
+
+#: booking/forms.py:455
+#, python-format
+msgid ""
+"El sector espiritual exige cobro por adelantado. Activa los pagos online en "
+"«Pagos» o despublica estos servicios antes de cambiar: %(names)s."
+msgstr ""
+"El sector espiritual exige cobro por adelantado. Activá los pagos online en "
+"«Pagos» o despublicá estos servicios antes de cambiar: %(names)s."
+
+#: booking/forms.py:467
+msgid "Debe ser una página de tu web (http o https)."
 msgstr ""
 
-#: booking/models.py:26
-msgid "Web widget"
+#: booking/forms.py:485
+msgid "Contraseña actual"
+msgstr ""
+
+#: booking/forms.py:489
+msgid "Solo es necesaria si cambias el email de acceso."
+msgstr "Solo hace falta si cambiás el email de acceso."
+
+#: booking/forms.py:495
+msgid "Apellidos"
+msgstr "Apellido"
+
+#: booking/forms.py:495
+msgid "Email de acceso"
+msgstr ""
+
+#: booking/forms.py:516
+msgid "Introduce tu contraseña actual para cambiar el email."
+msgstr "Ingresá tu contraseña actual para cambiar el email."
+
+#: booking/forms.py:524
+msgid "tu@negocio.com"
 msgstr ""
 
 #: booking/models.py:27
-msgid "WhatsApp AI"
+msgid "Reserva temporal"
 msgstr ""
 
-#: booking/models.py:28 booking/models.py:72
-msgid "Voice AI"
+#: booking/models.py:28
+msgid "Pago pendiente"
 msgstr ""
 
-#: booking/models.py:29
-msgid "Manual"
+#: booking/models.py:29 templates/panel/agenda.html:6
+msgid "Confirmada"
+msgstr ""
+
+#: booking/models.py:30
+msgid "En curso"
+msgstr ""
+
+#: booking/models.py:31 templates/panel/agenda.html:6
+msgid "Completada"
+msgstr ""
+
+#: booking/models.py:32
+msgid "Cancelada por cliente"
 msgstr ""
 
 #: booking/models.py:33
-msgid "HOLD expirado"
+msgid "Cancelada por negocio"
 msgstr ""
 
-#: booking/models.py:34
-msgid "Ventana de waitlist expirada"
+#: booking/models.py:34 templates/panel/agenda.html:6
+msgid "No-show"
 msgstr ""
 
-#: booking/models.py:35
-msgid "Solicitud del cliente"
+#: booking/models.py:38
+msgid "Web widget"
 msgstr ""
 
-#: booking/models.py:36
-msgid "Solicitud del negocio"
+#: booking/models.py:39
+msgid "WhatsApp AI"
 msgstr ""
 
-#: booking/models.py:37
-msgid "Pago tardío reembolsado"
+#: booking/models.py:40 booking/models.py:84
+msgid "Voice AI"
 msgstr ""
 
 #: booking/models.py:41
-msgid "Mañana (< 14:00)"
+msgid "Manual"
 msgstr ""
 
-#: booking/models.py:42
-msgid "Tarde (>= 14:00)"
+#: booking/models.py:45
+msgid "HOLD expirado"
 msgstr ""
 
-#: booking/models.py:43
-msgid "Cualquiera"
+#: booking/models.py:46
+msgid "Ventana de waitlist expirada"
 msgstr ""
 
 #: booking/models.py:47
-msgid "En espera"
+msgid "Solicitud del cliente"
 msgstr ""
 
 #: booking/models.py:48
-msgid "Notificado"
+msgid "Solicitud del negocio"
 msgstr ""
 
 #: booking/models.py:49
-msgid "Reservado"
+msgid "Pago tardío reembolsado"
 msgstr ""
 
-#: booking/models.py:50
-msgid "Expirado"
+#: booking/models.py:53
+msgid "Mañana (< 14:00)"
 msgstr ""
 
 #: booking/models.py:54
-msgid "Tarjeta"
+msgid "Tarde (>= 14:00)"
 msgstr ""
 
-#: booking/models.py:55
-msgid "Apple/Google Pay"
-msgstr ""
-
-#: booking/models.py:56
-msgid "Bizum"
-msgstr ""
-
-#: booking/models.py:57
-msgid "Tap to Pay"
-msgstr ""
-
-#: booking/models.py:58
-msgid "Bono"
+#: booking/models.py:55 core/admin.py:78 core/admin.py:153
+msgid "Cualquiera"
 msgstr ""
 
 #: booking/models.py:59
-msgid "Efectivo"
+msgid "En espera"
 msgstr ""
 
-#: booking/models.py:63
-msgid "Sin pagar"
+#: booking/models.py:60
+msgid "Notificado"
 msgstr ""
 
-#: booking/models.py:64
-msgid "Autorizado"
+#: booking/models.py:61
+msgid "Reservado"
 msgstr ""
 
-#: booking/models.py:65
-msgid "Cobrado"
+#: booking/models.py:62
+msgid "Expirado"
 msgstr ""
 
-#: booking/models.py:66 core/models.py:50 templates/public/pay.html:7
-msgid "Depósito"
+#: booking/models.py:66
+msgid "Tarjeta"
 msgstr ""
 
 #: booking/models.py:67
-msgid "Reembolsado"
+msgid "Apple/Google Pay"
 msgstr ""
 
 #: booking/models.py:68
-msgid "Disputado"
+msgid "Bizum"
 msgstr ""
 
-#: booking/models.py:73
-msgid "WhatsApp"
+#: booking/models.py:69
+msgid "Tap to Pay"
 msgstr ""
 
-#: booking/models.py:74
-msgid "SMS"
+#: booking/models.py:70
+msgid "Bono"
+msgstr ""
+
+#: booking/models.py:71
+msgid "Efectivo"
+msgstr ""
+
+#: booking/models.py:75
+msgid "Sin pagar"
+msgstr ""
+
+#: booking/models.py:76
+msgid "Autorizado"
+msgstr ""
+
+#: booking/models.py:77
+msgid "Cobrado"
+msgstr ""
+
+#: booking/models.py:78 core/models.py:51 templates/public/pay.html:7
+msgid "Depósito"
 msgstr ""
 
 #: booking/models.py:79
-msgid "Inbound"
+msgid "Reembolsado"
 msgstr ""
 
 #: booking/models.py:80
-msgid "Outbound"
-msgstr ""
-
-#: booking/models.py:84
-msgid "Completed"
+msgid "Disputado"
 msgstr ""
 
 #: booking/models.py:85
-msgid "Transferred to human"
+msgid "WhatsApp"
 msgstr ""
 
 #: booking/models.py:86
+msgid "SMS"
+msgstr ""
+
+#: booking/models.py:91
+msgid "Inbound"
+msgstr ""
+
+#: booking/models.py:92
+msgid "Outbound"
+msgstr ""
+
+#: booking/models.py:96
+msgid "Completed"
+msgstr ""
+
+#: booking/models.py:97
+msgid "Transferred to human"
+msgstr ""
+
+#: booking/models.py:98
 msgid "Failed"
 msgstr ""
 
-#: booking/services/booking.py:83
+#: booking/services/booking.py:85
 msgid "El recurso necesario no está disponible."
 msgstr ""
 
-#: booking/services/booking.py:105 booking/services/waitlist.py:52
+#: booking/services/booking.py:107 booking/services/waitlist.py:52
 msgid "Servicio no válido."
 msgstr ""
 
-#: booking/services/booking.py:107
+#: booking/services/booking.py:109
 msgid "Modalidad no disponible para este servicio."
 msgstr ""
 
-#: booking/services/booking.py:111
+#: booking/services/booking.py:113
 msgid "El nombre es obligatorio."
 msgstr ""
 
-#: booking/services/booking.py:120
+#: booking/services/booking.py:122
 msgid "Profesional no válido."
 msgstr ""
 
-#: booking/services/booking.py:319
+#: booking/services/booking.py:324
 msgid ""
 "Fuera del plazo de cancelación: ya no es posible cambiar la cita online."
 msgstr ""
 
-#: booking/services/booking.py:374
+#: booking/services/booking.py:379
 msgid "Esta reserva requiere pago."
 msgstr ""
 
@@ -481,16 +570,28 @@ msgstr ""
 msgid "Error con el proveedor de pagos."
 msgstr ""
 
-#: booking/services/payments.py:193
-msgid "Stripe no está disponible para negocios en este país."
+#: booking/services/mercadopago.py:147
+msgid "Mercado Pago no admite preautorización en SAVAX."
 msgstr ""
 
-#: booking/services/payments.py:258
+#: booking/services/mercadopago.py:161
+msgid "Mercado Pago no está disponible para negocios en este país."
+msgstr ""
+
+#: booking/services/mercadopago.py:169 booking/services/mercadopago.py:171
+msgid "El enlace de autorización no es válido o ha caducado."
+msgstr ""
+
+#: booking/services/mercadopago.py:217 booking/services/payments.py:264
 msgid "Esta cita no tiene un pago pendiente."
 msgstr ""
 
-#: booking/services/payments.py:263
+#: booking/services/mercadopago.py:222 booking/services/payments.py:269
 msgid "Esta reserva no requiere pago."
+msgstr ""
+
+#: booking/services/payments.py:199
+msgid "Stripe no está disponible para negocios en este país."
 msgstr ""
 
 #: booking/services/vertical_rules.py:8
@@ -571,72 +672,155 @@ msgstr ""
 msgid "Pago reembolsado"
 msgstr ""
 
-#: booking/views_panel.py:48
+#: booking/views_panel.py:59
 msgid "Tu usuario no está asociado a ningún negocio."
 msgstr ""
 
-#: booking/views_panel.py:75
+#: booking/views_panel.py:110
 msgid "Cuenta creada. Configura tus horarios y servicios."
 msgstr ""
 
-#: booking/views_panel.py:126
+#: booking/views_panel.py:161
 msgid "Rango no válido"
 msgstr ""
 
-#: booking/views_panel.py:208
+#: booking/views_panel.py:244
 msgid "Cita creada."
 msgstr "Turno creado."
 
-#: booking/views_panel.py:235
+#: booking/views_panel.py:274
 msgid "Cita completada."
 msgstr "Turno completado."
 
-#: booking/views_panel.py:236
+#: booking/views_panel.py:275
 msgid "Marcada como no-show."
 msgstr ""
 
-#: booking/views_panel.py:237
+#: booking/views_panel.py:276
 msgid "Cita cancelada y cliente notificado."
 msgstr ""
 
-#: booking/views_panel.py:262
+#: booking/views_panel.py:301
 msgid "Servicio guardado."
 msgstr ""
 
-#: booking/views_panel.py:274
+#: booking/views_panel.py:313
 msgid "El servicio tiene citas: se ha desactivado en lugar de eliminarse."
 msgstr ""
 
-#: booking/views_panel.py:277
+#: booking/views_panel.py:316
 msgid "Servicio eliminado."
 msgstr ""
 
-#: booking/views_panel.py:286
+#: booking/views_panel.py:325
 msgid "Horario añadido."
 msgstr ""
 
-#: booking/views_panel.py:304
+#: booking/views_panel.py:343
 msgid "Excepción añadida."
 msgstr ""
 
-#: booking/views_public.py:106 booking/views_public.py:206
+#: booking/views_panel.py:426
+msgid "No se completó la autorización de Mercado Pago."
+msgstr ""
+
+#: booking/views_panel.py:433
+msgid "Cuenta de Mercado Pago conectada."
+msgstr ""
+
+#: booking/views_panel.py:451
+msgid "Datos de la empresa guardados."
+msgstr "Datos del negocio guardados."
+
+#: booking/views_panel.py:476
+msgid "Tus datos se han actualizado."
+msgstr ""
+
+#: booking/views_panel.py:482
+msgid "Contraseña actualizada."
+msgstr ""
+
+#: booking/views_public.py:141 booking/views_public.py:257
 msgid "¡Reserva confirmada!"
 msgstr ""
 
-#: booking/views_public.py:171
+#: booking/views_public.py:211
 msgid "Tu cita ha sido cancelada."
 msgstr "Tu turno fue cancelado."
 
-#: booking/views_public.py:184
+#: booking/views_public.py:224
 msgid "Horario no válido"
 msgstr ""
 
-#: booking/views_public.py:186
+#: booking/views_public.py:226
 msgid "Tu cita se ha cambiado correctamente."
 msgstr "Tu turno se cambió correctamente."
 
-#: core/countries.py:32 core/models.py:21
+#: booking/views_public.py:249
+msgid "Debes aceptar las condiciones."
+msgstr "Tenés que aceptar las condiciones."
+
+#: core/admin.py:67
+msgid "Contenido"
+msgstr ""
+
+#: core/admin.py:69 templates/panel/company_profile.html:31
+msgid "Vista previa"
+msgstr ""
+
+#: core/admin.py:74 core/admin.py:149
+msgid "Por defecto"
+msgstr ""
+
+#: core/admin.py:76 core/admin.py:151 core/models.py:398 core/models.py:462
+#: templates/_language.html:2 templates/panel/appointment_detail.html:18
+msgid "Idioma"
+msgstr ""
+
+#: core/admin.py:80
+msgid "Variables disponibles"
+msgstr ""
+
+#: core/admin.py:88
+msgid ""
+"Sintaxis de plantillas de Django. Si no hay plantilla para el país/idioma se"
+" usa la de por defecto."
+msgstr ""
+
+#: core/admin.py:91
+msgid "Vista previa (datos de ejemplo)"
+msgstr ""
+
+#: core/admin.py:97
+msgid "Guarda la plantilla para ver la vista previa."
+msgstr ""
+
+#: core/admin.py:110
+msgid "Abrir en otra pestaña"
+msgstr ""
+
+#: core/admin.py:155
+msgid "Aceptaciones"
+msgstr ""
+
+#: core/admin.py:159
+msgid "Página pública"
+msgstr ""
+
+#: core/admin.py:178
+msgid "Duplicar como nueva versión (borrador inactivo)"
+msgstr ""
+
+#: core/admin.py:192
+msgid "Copias creadas como inactivas: edita versión y texto y actívalas."
+msgstr ""
+
+#: core/countries.py:32 core/models.py:22
 msgid "España"
+msgstr ""
+
+#: core/countries.py:38
+msgid "Acepto el tratamiento de mis datos para gestionar la cita (RGPD)."
 msgstr ""
 
 #: core/countries.py:40
@@ -645,7 +829,7 @@ msgid ""
 "desistimiento para un servicio con fecha determinada (art. 103 TRLGDCU)."
 msgstr ""
 
-#: core/countries.py:46 core/models.py:22
+#: core/countries.py:46 core/models.py:23
 msgid "México"
 msgstr ""
 
@@ -661,7 +845,7 @@ msgid ""
 "reembolso."
 msgstr ""
 
-#: core/countries.py:64 core/models.py:23
+#: core/countries.py:64 core/models.py:24
 msgid "Argentina"
 msgstr ""
 
@@ -671,40 +855,221 @@ msgid ""
 "Protección de Datos Personales)."
 msgstr ""
 
-#: core/models.py:14 templates/public/home.html:41
+#: core/models.py:15 templates/public/home.html:41
 msgid "Bienestar"
 msgstr ""
 
-#: core/models.py:15 templates/public/home.html:44
+#: core/models.py:16 templates/public/home.html:44
 msgid "Espiritual"
 msgstr ""
 
-#: core/models.py:16 templates/public/home.html:42
+#: core/models.py:17 templates/public/home.html:42
 msgid "Belleza"
 msgstr ""
 
-#: core/models.py:17 templates/public/home.html:43
+#: core/models.py:18 templates/public/home.html:43
 msgid "Servicios profesionales"
 msgstr ""
 
-#: core/models.py:49
+#: core/models.py:50
 msgid "Gratis"
 msgstr ""
 
-#: core/models.py:51
+#: core/models.py:52
 msgid "Prepago completo"
 msgstr ""
 
-#: core/models.py:52
+#: core/models.py:53
 msgid "SAVAX Secure (preautorización)"
 msgstr ""
 
-#: core/models.py:56
+#: core/models.py:57
 msgid "Presencial"
 msgstr ""
 
-#: core/models.py:57
+#: core/models.py:58
 msgid "Online"
+msgstr ""
+
+#: core/models.py:126
+msgid "Usa un color en formato #RRGGBB."
+msgstr "Usá un color en formato #RRGGBB."
+
+#: core/models.py:152
+msgid "Email de contacto"
+msgstr ""
+
+#: core/models.py:153
+msgid "Teléfono de contacto"
+msgstr ""
+
+#: core/models.py:154
+msgid "Dirección"
+msgstr ""
+
+#: core/models.py:155 templates/public/company.html:10
+msgid "Web"
+msgstr ""
+
+#: core/models.py:156
+msgid "Instagram"
+msgstr ""
+
+#: core/models.py:157 templates/panel/company_profile.html:20
+msgid "Logo"
+msgstr ""
+
+#: core/models.py:159
+msgid "Color principal"
+msgstr ""
+
+#: core/models.py:162
+msgid "Color secundario"
+msgstr ""
+
+#: core/models.py:165
+msgid "Volver a tu web"
+msgstr ""
+
+#: core/models.py:167
+msgid ""
+"Página a la que vuelve el cliente después de reservar, p. ej. "
+"https://tuweb.com/#reservas."
+msgstr ""
+"Página a la que vuelve el cliente después de sacar un turno, p. ej. "
+"https://tuweb.com/#turnos."
+
+#: core/models.py:380 templates/panel/password_reset.html:2
+msgid "Recuperar contraseña"
+msgstr ""
+
+#: core/models.py:381
+msgid "Contraseña cambiada"
+msgstr ""
+
+#: core/models.py:382
+msgid "Bienvenida al registrarse"
+msgstr ""
+
+#: core/models.py:383
+msgid "Email de acceso cambiado"
+msgstr ""
+
+#: core/models.py:392
+msgid "Mensaje"
+msgstr ""
+
+#: core/models.py:393 templates/panel/appointment_detail.html:8
+msgid "Canal"
+msgstr ""
+
+#: core/models.py:395
+msgid "Vacío = plantilla por defecto."
+msgstr ""
+
+#: core/models.py:398 core/models.py:462
+msgid "Vacío = cualquier idioma."
+msgstr ""
+
+#: core/models.py:400
+msgid "Asunto"
+msgstr ""
+
+#: core/models.py:402
+msgid "Preencabezado"
+msgstr ""
+
+#: core/models.py:405
+msgid "Texto corto que ven los clientes de correo junto al asunto."
+msgstr ""
+
+#: core/models.py:407
+msgid "Cuerpo HTML"
+msgstr ""
+
+#: core/models.py:408
+msgid "Cuerpo texto"
+msgstr ""
+
+#: core/models.py:408
+msgid "Versión texto plano (email) o mensaje de WhatsApp."
+msgstr ""
+
+#: core/models.py:410
+msgid "Plantilla de WhatsApp (Meta)"
+msgstr ""
+
+#: core/models.py:413
+msgid "Nombre de la plantilla aprobada en Meta."
+msgstr ""
+
+#: core/models.py:415
+msgid "Activa"
+msgstr ""
+
+#: core/models.py:426
+msgid "plantilla de mensaje"
+msgstr ""
+
+#: core/models.py:427
+msgid "plantillas de mensajes"
+msgstr ""
+
+#: core/models.py:440
+#, python-format
+msgid "Plantilla no válida: %(error)s"
+msgstr ""
+
+#: core/models.py:457 templates/panel/appointment_detail.html:18
+msgid "Documento"
+msgstr ""
+
+#: core/models.py:459
+msgid "Vacío = documento por defecto."
+msgstr ""
+
+#: core/models.py:464 templates/panel/appointment_detail.html:18
+msgid "Versión"
+msgstr ""
+
+#: core/models.py:464
+msgid "Ej.: 1.0, 2026-12."
+msgstr ""
+
+#: core/models.py:465
+msgid "Título"
+msgstr ""
+
+#: core/models.py:466
+msgid "Contenido (HTML)"
+msgstr ""
+
+#: core/models.py:468
+msgid "Vigente desde"
+msgstr ""
+
+#: core/models.py:468
+msgid "Se usa la versión vigente más reciente."
+msgstr ""
+
+#: core/models.py:471
+msgid "Huella SHA-256"
+msgstr ""
+
+#: core/models.py:472
+msgid "Publicado"
+msgstr ""
+
+#: core/models.py:481
+msgid "documento legal"
+msgstr ""
+
+#: core/models.py:482
+msgid "documentos legales"
+msgstr ""
+
+#: core/models.py:512
+msgid "Documento publicado: crea una versión nueva en lugar de editarlo."
 msgstr ""
 
 #: templates/_footer.html:1
@@ -715,8 +1080,13 @@ msgstr ""
 msgid "Acceso profesionales"
 msgstr ""
 
-#: templates/_language.html:2
-msgid "Idioma"
+#: templates/auth_base.html:6
+msgid "Volver a SAVAX"
+msgstr ""
+
+#: templates/auth_base.html:7 templates/public/cancel.html:8
+#: templates/public/reschedule.html:3 templates/public/waitlist_done.html:4
+msgid "Volver"
 msgstr ""
 
 #: templates/base.html:5
@@ -738,12 +1108,21 @@ msgid "Planes"
 msgstr ""
 
 #: templates/base.html:15 templates/panel/login.html:2
+#: templates/panel/password_reset_complete.html:7
 msgid "Iniciar sesión"
 msgstr ""
 
 #: templates/base.html:15
 msgid "Empezar gratis"
 msgstr ""
+
+#: templates/emails/layout.html:14
+msgid "SAVAX · Tu negocio, siempre abierto"
+msgstr ""
+
+#: templates/emails/layout.html:15
+msgid "¿Necesitas ayuda?"
+msgstr "¿Necesitás ayuda?"
 
 #: templates/panel/_base.html:2
 msgid "Gestión"
@@ -778,20 +1157,50 @@ msgstr ""
 msgid "Lista de espera"
 msgstr ""
 
-#: templates/panel/_base.html:14 templates/panel/payments.html:3
+#: templates/panel/_base.html:14 templates/panel/_settings_nav.html:4
+#: templates/panel/payments.html:3
 msgid "Pagos"
 msgstr ""
 
-#: templates/panel/_base.html:15
+#: templates/panel/_base.html:15 templates/panel/_settings_nav.html:5
 msgid "Botón de reserva"
 msgstr ""
 
-#: templates/panel/_base.html:17
+#: templates/panel/_base.html:17 templates/panel/_settings_nav.html:2
+msgid "Mi empresa"
+msgstr ""
+
+#: templates/panel/_base.html:18 templates/panel/company_profile.html:51
 msgid "Ver mi página"
 msgstr ""
 
-#: templates/panel/_base.html:19
+#: templates/panel/_base.html:21 templates/panel/_settings_nav.html:3
+msgid "Mi cuenta"
+msgstr ""
+
+#: templates/panel/_base.html:22
 msgid "Cerrar sesión"
+msgstr ""
+
+#: templates/panel/account.html:3 templates/panel/company_profile.html:3
+msgid "Configuración"
+msgstr ""
+
+#: templates/panel/account.html:15 templates/panel/company_profile.html:51
+msgid "Guardar cambios"
+msgstr ""
+
+#: templates/panel/account.html:18
+msgid "Cambiar contraseña"
+msgstr ""
+
+#: templates/panel/account.html:19
+msgid "Te enviaremos un aviso por email cada vez que cambie tu contraseña."
+msgstr ""
+"Te vamos a mandar un aviso por email cada vez que cambie tu contraseña."
+
+#: templates/panel/account.html:26
+msgid "Actualizar contraseña"
 msgstr ""
 
 #: templates/panel/agenda.html:4 templates/panel/appointment_new.html:4
@@ -824,10 +1233,6 @@ msgstr ""
 
 #: templates/panel/agenda.html:17
 msgid "Lista"
-msgstr ""
-
-#: templates/panel/appointment_detail.html:8
-msgid "Canal"
 msgstr ""
 
 #: templates/panel/appointment_detail.html:8 templates/panel/services.html:5
@@ -882,19 +1287,27 @@ msgstr ""
 msgid "Aceptación de condiciones"
 msgstr ""
 
+#: templates/panel/appointment_detail.html:17
+msgid "Consentimientos legales"
+msgstr ""
+
 #: templates/panel/appointment_detail.html:18
+msgid "Aceptado"
+msgstr ""
+
+#: templates/panel/appointment_detail.html:24
 msgid "Marcar completada"
 msgstr ""
 
-#: templates/panel/appointment_detail.html:19
+#: templates/panel/appointment_detail.html:25
 msgid "No se presentó"
 msgstr ""
 
-#: templates/panel/appointment_detail.html:22
+#: templates/panel/appointment_detail.html:28
 msgid "¿Cancelar la cita? Se reembolsará al cliente."
 msgstr ""
 
-#: templates/panel/appointment_detail.html:22 templates/public/cancel.html:4
+#: templates/panel/appointment_detail.html:28 templates/public/cancel.html:4
 #: templates/public/manage.html:24
 msgid "Cancelar cita"
 msgstr "Cancelar turno"
@@ -934,6 +1347,67 @@ msgstr "Turnos"
 #: templates/panel/clients.html:7
 msgid "Aún no tienes clientes."
 msgstr ""
+
+#: templates/panel/company_profile.html:7
+msgid "Datos del negocio"
+msgstr ""
+
+#: templates/panel/company_profile.html:8
+msgid "Así te verán tus clientes en tu página de reservas y en los emails."
+msgstr "Así te van a ver tus clientes en tu página de turnos y en los emails."
+
+#: templates/panel/company_profile.html:16
+msgid "Imagen de marca"
+msgstr ""
+
+#: templates/panel/company_profile.html:17
+msgid ""
+"Tu logo y tus colores se usan en tu página de reservas y en los botones para"
+" tu web."
+msgstr ""
+"Tu logo y tus colores se usan en tu página de turnos y en los botones para "
+"tu web."
+
+#: templates/panel/company_profile.html:21
+msgid "Sin logo: se muestra el nombre del negocio."
+msgstr ""
+
+#: templates/panel/company_profile.html:23
+msgid "Quitar logo"
+msgstr ""
+
+#: templates/panel/company_profile.html:34 templates/panel/integrate.html:15
+#: templates/panel/integrate.html:17 templates/panel/integrate.html:24
+msgid "Reservar cita"
+msgstr "Reservar turno"
+
+#: templates/panel/company_profile.html:37
+msgid "Contacto"
+msgstr ""
+
+#: templates/panel/company_profile.html:46
+msgid "Reglas de reserva"
+msgstr ""
+
+#: templates/panel/company_profile.html:53
+msgid "Datos fijos"
+msgstr ""
+
+#: templates/panel/company_profile.html:55
+msgid "Página de reservas"
+msgstr ""
+
+#: templates/panel/company_profile.html:58
+msgid "Plan"
+msgstr ""
+
+#: templates/panel/company_profile.html:60
+msgid ""
+"Para cambiar el país o la URL de tu página escríbenos: afecta a la moneda, "
+"los cobros y los enlaces que ya compartiste."
+msgstr ""
+"Para cambiar el país o la URL de tu página escribinos: afecta la moneda, los"
+" cobros y los enlaces que ya compartiste."
 
 #: templates/panel/exceptions.html:4
 msgid ""
@@ -978,8 +1452,8 @@ msgstr ""
 msgid "Tu enlace de reservas"
 msgstr ""
 
-#: templates/panel/integrate.html:8 templates/panel/integrate.html:16
-#: templates/panel/integrate.html:22
+#: templates/panel/integrate.html:8 templates/panel/integrate.html:17
+#: templates/panel/integrate.html:24
 msgid "Copiar"
 msgstr ""
 
@@ -998,158 +1472,269 @@ msgid ""
 "personalizado»)."
 msgstr ""
 
-#: templates/panel/integrate.html:15 templates/panel/integrate.html:16
-#: templates/panel/integrate.html:22
-msgid "Reservar cita"
-msgstr "Reservar turno"
+#: templates/panel/integrate.html:16
+msgid ""
+"Para que tus clientes vuelvan a un punto concreto de tu web después de "
+"reservar, añade <code>?return=</code> con esa dirección al enlace, por "
+"ejemplo <code>…/?return=https://tuweb.com/#reservas</code>. Si no lo añades,"
+" se usa la página configurada en «Mi empresa → Volver a tu web»."
+msgstr ""
+"Para que tus clientes vuelvan a un punto concreto de tu web después de sacar"
+" un turno, agregá <code>?return=</code> con esa dirección al enlace, por "
+"ejemplo <code>…/?return=https://tuweb.com/#turnos</code>. Si no lo agregás, "
+"se usa la página configurada en «Mi empresa → Volver a tu web»."
 
-#: templates/panel/integrate.html:20
+#: templates/panel/integrate.html:21
 msgid "Botón flotante (siempre visible)"
 msgstr ""
 
-#: templates/panel/integrate.html:21
+#: templates/panel/integrate.html:22
 msgid ""
 "Añade esta línea antes de cerrar la etiqueta </body> de tu web. Mostrará un "
 "botón fijo en la esquina inferior en todas las páginas. Puedes cambiar el "
 "texto, el color y el lado (left/right)."
 msgstr ""
 
-#: templates/panel/integrate.html:29
+#: templates/panel/integrate.html:23
+msgid ""
+"El botón flotante abre la reserva en la misma pestaña y, al terminar, el "
+"cliente ve un botón para volver exactamente a la página de tu web desde la "
+"que pulsó."
+msgstr ""
+"El botón flotante abre la reserva en la misma pestaña y, al terminar, el "
+"cliente ve un botón para volver exactamente a la página de tu web desde la "
+"que tocó."
+
+#: templates/panel/integrate.html:31
 msgid "Abre tu perfil y pulsa «Editar perfil»."
 msgstr ""
 
-#: templates/panel/integrate.html:30
+#: templates/panel/integrate.html:32
 msgid ""
 "En «Enlaces», elige «Añadir enlace externo», pega tu enlace de reservas y "
 "ponle de título «Reservar cita»."
 msgstr ""
 
-#: templates/panel/integrate.html:31
+#: templates/panel/integrate.html:33
 msgid ""
 "Si tienes cuenta profesional, en «Botones de acción» puedes añadir "
 "«Reservar» y usar tu enlace si Instagram te lo permite."
 msgstr ""
 
-#: templates/panel/integrate.html:32
+#: templates/panel/integrate.html:34
 msgid "En tus historias, usa el sticker «Enlace» con tu enlace de reservas."
 msgstr ""
 
-#: templates/panel/integrate.html:38
+#: templates/panel/integrate.html:40
 msgid "Entra en tu página de Facebook como administrador."
 msgstr ""
 
-#: templates/panel/integrate.html:39
+#: templates/panel/integrate.html:41
 msgid "Pulsa «Añadir botón» (o edita el botón existente) y elige «Reservar»."
 msgstr ""
 
-#: templates/panel/integrate.html:40
+#: templates/panel/integrate.html:42
 msgid "Selecciona «Enlace a sitio web» y pega tu enlace de reservas."
 msgstr ""
 
-#: templates/panel/integrate.html:41
+#: templates/panel/integrate.html:43
 msgid "Fija una publicación con el enlace para que se vea primero."
 msgstr ""
 
-#: templates/panel/integrate.html:47
+#: templates/panel/integrate.html:49
 msgid "Abre tu Perfil de Empresa en Google y pulsa «Editar perfil»."
 msgstr ""
 
-#: templates/panel/integrate.html:48
+#: templates/panel/integrate.html:50
 msgid "En «Reservas», añade tu enlace de reservas."
 msgstr ""
 
-#: templates/panel/integrate.html:49
+#: templates/panel/integrate.html:51
 msgid "Aparecerá un botón «Reservar» en Google Maps y en la búsqueda."
 msgstr ""
 
-#: templates/panel/integrate.html:55
+#: templates/panel/integrate.html:57
 msgid "Añade tu enlace de reservas en el campo «Sitio web» de tu perfil."
 msgstr ""
 
-#: templates/panel/integrate.html:56
+#: templates/panel/integrate.html:58
 msgid "Inclúyelo en tu mensaje de bienvenida y de ausencia."
 msgstr ""
 
-#: templates/panel/integrate.html:57
+#: templates/panel/integrate.html:59
 msgid "Créalo como respuesta rápida, por ejemplo «/reservar»."
 msgstr ""
 
-#: templates/panel/login.html:5
+#: templates/panel/login.html:4
 msgid "Bienvenido de nuevo"
 msgstr ""
 
-#: templates/panel/login.html:6
+#: templates/panel/login.html:5
 msgid "Accede a la gestión de tu negocio."
 msgstr ""
 
-#: templates/panel/login.html:7
+#: templates/panel/login.html:10 templates/panel/password_reset.html:5
+msgid "¿Olvidaste tu contraseña?"
+msgstr "¿Olvidaste tu contraseña?"
+
+#: templates/panel/login.html:12
 msgid "Entrar"
 msgstr ""
 
-#: templates/panel/login.html:8
+#: templates/panel/login.html:13
 msgid "¿No tienes cuenta?"
 msgstr "¿No tenés cuenta?"
 
-#: templates/panel/login.html:8
+#: templates/panel/login.html:13
 msgid "Regístrate gratis"
 msgstr "Registrate gratis"
 
-#: templates/panel/payments.html:6
-#, python-format
+#: templates/panel/password_reset.html:6
 msgid ""
-"En %(country)s los cobros online se harán con Mercado Pago. Estamos "
-"terminando la integración: mientras tanto puedes recibir reservas sin pago "
-"online."
+"Escribe el email con el que accedes y te enviaremos un enlace para crear una"
+" nueva."
+msgstr ""
+"Escribí el email con el que entrás y te vamos a mandar un enlace para crear "
+"una nueva."
+
+#: templates/panel/password_reset.html:9
+msgid "Enviar enlace"
+msgstr ""
+
+#: templates/panel/password_reset.html:10
+#: templates/panel/password_reset_done.html:7
+msgid "Volver a iniciar sesión"
+msgstr ""
+
+#: templates/panel/password_reset_complete.html:2
+#: templates/panel/password_reset_complete.html:5
+msgid "Contraseña actualizada"
+msgstr ""
+
+#: templates/panel/password_reset_complete.html:6
+msgid "Ya puedes entrar con tu nueva contraseña."
+msgstr "Ya podés entrar con tu nueva contraseña."
+
+#: templates/panel/password_reset_confirm.html:2
+msgid "Nueva contraseña"
+msgstr ""
+
+#: templates/panel/password_reset_confirm.html:6
+msgid "Crea una nueva contraseña"
+msgstr "Creá una nueva contraseña"
+
+#: templates/panel/password_reset_confirm.html:7
+msgid ""
+"Usa al menos 8 caracteres. Evita datos personales o contraseñas que uses en "
+"otros sitios."
+msgstr ""
+"Usá al menos 8 caracteres. Evitá datos personales o contraseñas que uses en "
+"otros sitios."
+
+#: templates/panel/password_reset_confirm.html:8
+msgid "Guardar contraseña"
+msgstr ""
+
+#: templates/panel/password_reset_confirm.html:10
+msgid "Enlace no válido"
+msgstr ""
+
+#: templates/panel/password_reset_confirm.html:11
+msgid "Este enlace ya se usó o ha caducado. Solicita uno nuevo."
+msgstr "Este enlace ya se usó o venció. Pedí uno nuevo."
+
+#: templates/panel/password_reset_confirm.html:12
+msgid "Solicitar nuevo enlace"
+msgstr "Pedir un nuevo enlace"
+
+#: templates/panel/password_reset_done.html:2
+#: templates/panel/password_reset_done.html:5
+msgid "Revisa tu email"
+msgstr "Revisá tu email"
+
+#: templates/panel/password_reset_done.html:6
+msgid ""
+"Si hay una cuenta con ese email, te hemos enviado un enlace para restablecer"
+" la contraseña. Puede tardar unos minutos; revisa también la carpeta de "
+"spam."
+msgstr ""
+"Si hay una cuenta con ese email, te mandamos un enlace para restablecer la "
+"contraseña. Puede tardar unos minutos; revisá también la carpeta de spam."
+
+#: templates/panel/payments.html:7
+msgid "Conectada"
+msgstr ""
+
+#: templates/panel/payments.html:7
+msgid ""
+"Tus clientes pagan con Mercado Pago (tarjeta, saldo o efectivo) y el dinero "
+"va a tu cuenta."
+msgstr ""
+
+#: templates/panel/payments.html:8
+msgid "Volver a conectar"
 msgstr ""
 
 #: templates/panel/payments.html:10
+msgid ""
+"Conecta tu cuenta de Mercado Pago para cobrar señales y pagos por "
+"adelantado. Los fondos van directamente a tu cuenta."
+msgstr ""
+"Conectá tu cuenta de Mercado Pago para cobrar señas y pagos por adelantado. "
+"Los fondos van directamente a tu cuenta."
+
+#: templates/panel/payments.html:11
+msgid "Conectar con Mercado Pago"
+msgstr ""
+
+#: templates/panel/payments.html:19
 msgid ""
 "Conecta tu cuenta de Stripe para cobrar depósitos, pagos por adelantado y "
 "garantías (SAVAX Secure). Los fondos van directamente a tu cuenta."
 msgstr ""
 
-#: templates/panel/payments.html:11
+#: templates/panel/payments.html:20
 msgid "Conectar con Stripe"
 msgstr ""
 
-#: templates/panel/payments.html:13
+#: templates/panel/payments.html:22
 msgid "Cuenta"
 msgstr ""
 
-#: templates/panel/payments.html:15
+#: templates/panel/payments.html:24
 msgid "Datos enviados"
 msgstr ""
 
-#: templates/panel/payments.html:15 templates/panel/payments.html:16
-#: templates/panel/payments.html:17
+#: templates/panel/payments.html:24 templates/panel/payments.html:25
+#: templates/panel/payments.html:26
 msgid "Sí"
 msgstr ""
 
-#: templates/panel/payments.html:15
+#: templates/panel/payments.html:24
 msgid "Pendiente"
 msgstr ""
 
-#: templates/panel/payments.html:16
+#: templates/panel/payments.html:25
 msgid "Cobros habilitados"
 msgstr ""
 
-#: templates/panel/payments.html:16 templates/panel/payments.html:17
+#: templates/panel/payments.html:25 templates/panel/payments.html:26
 msgid "No"
 msgstr ""
 
-#: templates/panel/payments.html:17
+#: templates/panel/payments.html:26
 msgid "Transferencias habilitadas"
 msgstr ""
 
-#: templates/panel/payments.html:20
+#: templates/panel/payments.html:29
 msgid "Completar alta en Stripe"
 msgstr ""
 
-#: templates/panel/payments.html:21
+#: templates/panel/payments.html:30
 msgid "Actualizar estado"
 msgstr ""
 
-#: templates/panel/payments.html:23
+#: templates/panel/payments.html:32
 msgid ""
 "Mientras los cobros no estén habilitados, los servicios que requieren pago "
 "no pueden reservarse online."
@@ -1209,23 +1794,23 @@ msgstr ""
 msgid "Aún no hay servicios."
 msgstr ""
 
-#: templates/panel/signup.html:2 templates/panel/signup.html:7
+#: templates/panel/signup.html:2 templates/panel/signup.html:6
 msgid "Crear cuenta"
 msgstr ""
 
-#: templates/panel/signup.html:5
+#: templates/panel/signup.html:4
 msgid "Crea tu cuenta SAVAX"
 msgstr ""
 
-#: templates/panel/signup.html:6
+#: templates/panel/signup.html:5
 msgid "Sin tarjeta. En 2 minutos tendrás tu página de reservas."
 msgstr ""
 
-#: templates/panel/signup.html:8
+#: templates/panel/signup.html:7
 msgid "¿Ya tienes cuenta?"
 msgstr "¿Ya tenés cuenta?"
 
-#: templates/panel/signup.html:8
+#: templates/panel/signup.html:7
 msgid "Inicia sesión"
 msgstr "Iniciá sesión"
 
@@ -1241,7 +1826,7 @@ msgstr ""
 msgid "Reserva online"
 msgstr ""
 
-#: templates/public/_base.html:6
+#: templates/public/_base.html:8
 msgid "Reservas con"
 msgstr ""
 
@@ -1250,7 +1835,7 @@ msgstr ""
 msgid "Cambiar hora"
 msgstr "Cambiar horario"
 
-#: templates/public/book.html:9 templates/public/company.html:10
+#: templates/public/book.html:9 templates/public/company.html:19
 msgid "Reservar"
 msgstr ""
 
@@ -1271,32 +1856,27 @@ msgstr ""
 msgid "Confirmar cancelación"
 msgstr ""
 
-#: templates/public/cancel.html:8 templates/public/reschedule.html:3
-#: templates/public/waitlist_done.html:4
-msgid "Volver"
-msgstr ""
-
 #: templates/public/company.html:3
 msgid "Reserva tu cita"
 msgstr "Reservá tu turno"
 
-#: templates/public/company.html:4
+#: templates/public/company.html:13
 msgid "Elige un servicio para ver los horarios disponibles."
 msgstr "Elegí un servicio para ver los horarios disponibles."
 
-#: templates/public/company.html:9
+#: templates/public/company.html:18
 msgid "depósito"
 msgstr ""
 
-#: templates/public/company.html:9
+#: templates/public/company.html:18
 msgid "pago por adelantado"
 msgstr ""
 
-#: templates/public/company.html:9
+#: templates/public/company.html:18
 msgid "garantía con tarjeta"
 msgstr ""
 
-#: templates/public/company.html:12
+#: templates/public/company.html:21
 msgid "Este negocio aún no tiene servicios disponibles."
 msgstr ""
 
@@ -1623,6 +2203,32 @@ msgstr ""
 msgid "Crea tu cuenta en 2 minutos y empieza a recibir reservas hoy mismo."
 msgstr ""
 
+#: templates/public/legal.html:6
+msgid "Documento general"
+msgstr ""
+
+#: templates/public/legal.html:8
+msgid ""
+"Versión archivada: se muestra como referencia de lo aceptado en su momento."
+msgstr ""
+
+#: templates/public/legal.html:9
+#, python-format
+msgid "Versión %(v)s · vigente desde el %(d)s"
+msgstr ""
+
+#: templates/public/legal.html:13
+msgid "Huella del documento (SHA-256)"
+msgstr ""
+
+#: templates/public/legal.html:14
+msgid "Imprimir o guardar PDF"
+msgstr ""
+
+#: templates/public/legal.html:14
+msgid "Cerrar"
+msgstr ""
+
 #: templates/public/manage.html:4
 msgid "Tu cita"
 msgstr "Tu turno"
@@ -1669,7 +2275,12 @@ msgstr "Podés cambiar o cancelar sin costo hasta %(hrs)s h antes del turno."
 msgid "El plazo ya ha pasado: cancelar ahora puede implicar perder el pago."
 msgstr ""
 
-#: templates/public/manage.html:28
+#: templates/public/manage.html:29
+#, python-format
+msgid "Volver a %(name)s"
+msgstr ""
+
+#: templates/public/manage.html:31
 msgid "Guarda este enlace para gestionar tu cita."
 msgstr "Guardá este enlace para gestionar tu turno."
 
@@ -1696,8 +2307,8 @@ msgstr ""
 
 #: templates/public/pay.html:15
 msgid ""
-"Modo desarrollo: Stripe no está configurado. Simula el pago para probar el "
-"flujo."
+"Modo desarrollo: la pasarela de pago no está configurada. Simula el pago "
+"para probar el flujo."
 msgstr ""
 
 #: templates/public/pay.html:16

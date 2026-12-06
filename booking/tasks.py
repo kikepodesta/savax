@@ -199,3 +199,12 @@ def auto_capture_authorized_payments() -> int:
         except BookingError:
             logger.exception("Auto-capture failed for appointment %s", appt.id)
     return count
+
+
+@shared_task
+def send_templated_email(key, to, *, country="", language="", context=None, company_id=""):
+    from booking.services.messaging import send_email
+
+    company = Company.objects.filter(id=company_id).first() if company_id else None
+    with translation.override(language or settings.LANGUAGE_CODE):
+        send_email(key, to, country=country, language=language, context=context or {}, log_company=company)

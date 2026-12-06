@@ -5,10 +5,22 @@ from django.utils import timezone
 
 
 def client_ip(request) -> str | None:
+    """Client IP, trusting X-Forwarded-For only for the configured number of reverse proxies (NUM_PROXIES)."""
+    import ipaddress
+
+    from django.conf import settings
+
+    ip = request.META.get("REMOTE_ADDR")
+    proxies = settings.NUM_PROXIES
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR")
+    if proxies > 0 and forwarded:
+        hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+        if len(hops) >= proxies:
+            ip = hops[-proxies]
+    try:
+        return str(ipaddress.ip_address(ip)) if ip else None
+    except ValueError:
+        return None
 
 
 def parse_date(value: str | None, default: date) -> date:
